@@ -66,15 +66,15 @@ $ cargo run -p wml2-test --example converter -- <inputfiles...> -o <output_dir> 
 | Q4 | x | O | `q4`: 保持色run修正済みのQ4/XLD4 raster decode |
 | WEBP         | O   | O   | Pure Rust の静止画/アニメーション decoder と静止画/アニメーション encoder、lossless/lossy 出力に対応                |
 | AVIF         | O   | O   | `avif` は decoder、`avifenc` は独立 `avifenc-rust` による encoder                                                     |
-| JPEG XL | x | O | 任意 `jpeg-xl`。整数 8/9/10/12/16bit 静止画と制限付き original-profile RGB8/16 animation、EX 高精度出力。[対応範囲と制限](docs/jpeg-xl.md) |
+| JPEG XL | x | O | 任意 `jpeg-xl` (`jxl 0.8.0`)。整数 8/9/10/12/16bit 静止画（straight/associated/subsampled alpha、`DecodeLimits` ベースの画素上限）、`preview_from` 埋め込みプレビュー取得、制限付き RGB/Gray8/16 animation、EX 高精度出力。[対応範囲と制限](docs/jpeg-xl.md) |
 | JPEG2000 | x | O | 非既定の `jpeg2000`。1–8bit Gray/RGB/alpha、5/3・9/7・HTJ2KのJ2K/JP2。[対応範囲と検証](docs/jpeg2000.md) |
 | PSD          | x   | O   | 既定で無効の `psd` feature。Pure RustでPSD v1の統合画像と基本ラスターレイヤーをdecode                                |
-| MAG          | x   | O   | 日本の旧画像形式。`noretoro` 指定時は無効                                                                           |
-| MAKI         | x   | O   | 日本の旧画像形式。`noretoro` 指定時は無効                                                                           |
-| PI           | x   | O   | 日本の旧画像形式。`noretoro` 指定時は無効                                                                           |
-| PIC          | x   | O   | 日本の旧画像形式。`noretoro` 指定時は無効                                                                           |
-| VSP/DAT      | x   | O   | 日本の旧画像形式/コンテナ。`noretoro` 指定時は無効                                                                  |
-| PCD          | x   | O   | Photo CD base4 decode。`noretoro` 指定時は無効                                                                      |
+| MAG          | x   | O   | 日本の旧画像形式。`retro`（または `mag`）で有効化                                                                   |
+| MAKI         | x   | O   | 日本の旧画像形式。`retro`（または `maki`）で有効化                                                                  |
+| PI           | x   | O   | 日本の旧画像形式。`retro`（または `pi`）で有効化                                                                    |
+| PIC          | x   | O   | 日本の旧画像形式。`retro`（または `pic`）で有効化                                                                   |
+| VSP/DAT      | x   | O   | 日本の旧画像形式/コンテナ。`retro`（または `vsp`）で有効化                                                          |
+| PCD          | x   | O   | Photo CD base4 decode。`retro`（または `pcd`）で有効化                                                              |
 
 retro decoderの画素互換は、可能な範囲でImageMagickに合わせています。単一planeの
 1-bit PCXはbinaryの白黒へ変換し、bit 0を白、bit 1を黒とします。TGAの5-bit色値は
@@ -104,19 +104,18 @@ Q4/XLD4は`ifxld4.spi`の解析で確認した保持色runを使って復号し�
 
 ## Feature
 
-- `default`: 標準の decoder/encoder、EXIF/C2PA対応、埋め込みフォーマット bridge、`idct_llm` を有効化。`psd`、`avif`、`avifenc` は含まない
-- フォーマット feature: `bmp`, `gif`, `ico`, `jpeg`, `png`, `tiff`, `tga`, `pcx`, `dds`, `pic2`, `q4`, `webp`, `psd`, `jpeg2000`, `avif`, `avifenc`, `mag`, `maki`, `pcd`, `pi`, `pic`, `vsp`
+- `default`: 標準の decoder/encoder、EXIF/C2PA対応、`idct_llm` を有効化。`psd`、`jpeg2000`、`jpeg-xl`、`avif`、`avifenc`、`retro` 群は含まない
+- フォーマット feature: `bmp`, `gif`, `ico`, `jpeg`, `png`, `tiff`, `tga`, `pcx`, `dds`, `pic2`, `q4`, `webp`, `psd`, `jpeg2000`, `jpeg-xl`, `avif`, `avifenc`, `mag`, `maki`, `pcd`, `pi`, `pic`, `vsp`
 - `psd`: Pure RustのPSD v1 decoder。8/16-bit RGB・Grayscale・CMYKと8-bit Indexedに対応し、統合画像とレイヤーチャンネルのRaw、PackBits RLE、ZIP、ZIP predictionをdecode
 - `avif`: `avif-rust` による AVIF decoder、`avifenc`: 公開registry crate `avifenc-rust 0.1.2` による AVIF encoder
 - `high-bit-depth`: 追加型のU8/U16/F32 bufferとnative metadata API。ICCには依存しない
 - `image-buffer-ex`: 非既定のGray/RGBA8/12/16bit byte格納・明示的変換・callback受け口。`high-bit-depth`とは独立
 - `color-management`: `high-bit-depth`に依存し、`icc-profile`によるGray/RGB明示ICC変換を追加
 - metadata feature: `exif`
-- 埋め込みフォーマット bridge feature: `bmp-jpeg`, `bmp-png`, `tiff-jpeg`, `ico-bmp`, `ico-png`
 - JPEG IDCT feature: `idct_llm` (default), `idct_aan`, `idct_slower` のいずれか 1 つを選択
 - JPEG encoder 用 toggle: `fdct_slower`
-- その他の toggle: `multithread`, `SJIS`, `noretoro`
-- `noretoro`: `MAG`, `MAKI`, `PCD`, `PI`, `PIC`, `VSP/DAT`, `TGA`, `PCX`, `DDS`, `PIC2`, `Q4`の旧形式codecを無効化
+- その他の toggle: `multithread`, `sjis`, `retro`
+- `retro`: `MAG`, `MAKI`, `PCD`, `PI`, `PIC`, `VSP/DAT`, `TGA`, `PCX`, `DDS`, `PIC2`, `Q4` の旧形式codecをまとめて有効化するオプトイン feature（既定は無効）
 - `c2pa`: PNG と JPEG のメタデータ内の C2PA manifest store の解析を有効化
 
 ## ImageBufferEx
@@ -164,14 +163,16 @@ RGBA12/16をLEのnative sampleで復号できます。
 ## JPEG XL のデコード
 
 非既定の `jpeg-xl` featureで整数の静止画と制限付きanimationを復号できます。
-0.0.43ではoriginal-profile RGB8/16に加え、XYB RGB8/16とSDR Gray/Gray+alpha8/16に対応します。
-alphaは同一深度・straight・full-resolutionに限定します。
-pixel復号は公開 `jxl =0.8.0` を使い、`jxl =0.7.4` は確保前の制限検査用parserとして残します。
+復号には公開 `jxl = 0.8.0` を単独で使い（`jxl = 0.7.4` 事前解析は廃止）、
+静止画では straight alpha に加えて associated alpha（straight RGBA への unpremultiply）と
+subsampled alpha（`dim_shift <= 3`）にも対応します。
+埋め込みプレビューは `jpegxl::preview_from` / `preview_from_with_limits` で取得できます。
+本画像の画素数上限は固定の 4M 制限を撤廃し、`DecodeLimits` で制御します。
 `image-buffer-ex` で高精度出力、`color-management` で明示的なsRGB変換を有効にできます。
 
 通常callbackとImageBufferExは合成済みの全canvas frameを返します。
 callbackは整数ミリ秒で正確に表せる待ち時間だけを扱い、native RGBA16 APIは分数tickを保持します。
-任意のGray reconstruction ICCのRGB展開、animationのpreview/timecode、HDR、associated/subsampled alpha、
+任意のGray reconstruction ICCのRGB展開、animationのpreview/timecode、HDR、
 一般extra channel、JPEG XL encodeは対象外です。大画像を含む資源上限は維持します。
 [現行ガイド](docs/jpeg-xl.md)、[animation契約](docs/jpeg-xl-focused-animation.md)、
 [0.0.43リリースノート](docs/releases/0.0.43.md)を参照してください。
@@ -225,7 +226,7 @@ wml2 = "0.0.48"
 
 ```toml
 [dependencies]
-wml2 = { version = "0.0.48", features = ["noretoro"] }
+wml2 = { version = "0.0.48", features = ["retro"] }
 ```
 
 ```toml

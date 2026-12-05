@@ -10,8 +10,8 @@ fn feature_controls_detection_and_extension_reporting() {
             assert!(matches!(format_check(data), ImageFormat::JpegXl));
             assert!(wml2::get_can_decode(data).unwrap());
         }
-        assert!(wml2::get_decoder_extentions().contains(&"jxl".into()));
-        assert!(!wml2::get_encode_extentions().contains(&"jxl".into()));
+        assert!(wml2::get_decoder_extensions().contains(&"jxl".into()));
+        assert!(!wml2::get_encoder_extensions().contains(&"jxl".into()));
     }
     #[cfg(not(feature = "jpeg-xl"))]
     {
@@ -20,7 +20,7 @@ fn feature_controls_detection_and_extension_reporting() {
             assert!(!wml2::get_can_decode(data).unwrap());
             assert!(wml2::draw::image_from(data).is_err());
         }
-        assert!(!wml2::get_decoder_extentions().contains(&"jxl".into()));
+        assert!(!wml2::get_decoder_extensions().contains(&"jxl".into()));
     }
     for n in 0..boxed.len() {
         let _ = format_check(&boxed[..n]);

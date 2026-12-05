@@ -164,7 +164,7 @@ pub(super) fn decode(
         && !metadata(
             option,
             "Source AVIF nclx",
-            DataMap::UIntAllay(vec![
+            DataMap::UIntArray(vec![
                 u64::from(nclx.color_primaries),
                 u64::from(nclx.transfer_characteristics),
                 u64::from(nclx.matrix_coefficients),
@@ -178,7 +178,7 @@ pub(super) fn decode(
         && !metadata(
             option,
             "Source AV1 CICP",
-            DataMap::UIntAllay(vec![
+            DataMap::UIntArray(vec![
                 u64::from(c.color_primaries),
                 u64::from(c.transfer_characteristics),
                 u64::from(c.matrix_coefficients),

@@ -138,7 +138,7 @@ pub(crate) fn decode<B: BinaryReader>(
     if let Some(c) = color.color_description {
         option.drawer.set_metadata(
             "Source AV1 CICP",
-            DataMap::UIntAllay(vec![
+            DataMap::UIntArray(vec![
                 u64::from(c.color_primaries),
                 u64::from(c.transfer_characteristics),
                 u64::from(c.matrix_coefficients),
@@ -152,7 +152,7 @@ pub(crate) fn decode<B: BinaryReader>(
     if let Some(c) = rich.color_information.nclx {
         option.drawer.set_metadata(
             "Source AVIF nclx",
-            DataMap::UIntAllay(vec![
+            DataMap::UIntArray(vec![
                 u64::from(c.color_primaries),
                 u64::from(c.transfer_characteristics),
                 u64::from(c.matrix_coefficients),

@@ -46,7 +46,7 @@ fn map_error(error: Error) -> Error {
 fn compat_datamap(value: avif_codec::DataMap) -> DataMap {
     match value {
         avif_codec::DataMap::UInt(value) => DataMap::UInt(value),
-        avif_codec::DataMap::UIntAllay(value) => DataMap::UIntAllay(value),
+        avif_codec::DataMap::UIntAllay(value) => DataMap::UIntArray(value),
         avif_codec::DataMap::Raw(value) => DataMap::Raw(value),
         avif_codec::DataMap::Ascii(value) => DataMap::Ascii(value),
         avif_codec::DataMap::None => DataMap::None,

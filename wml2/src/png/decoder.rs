@@ -459,19 +459,19 @@ fn decode_inner_mode<B: BinaryReader, const EX: bool>(
 
     let backgroud = if let Some(ref background) = header.background_color {
         let background = match background {
-            BacgroundColor::Grayscale(gray) => RGBA {
+            BackgroundColor::Grayscale(gray) => RGBA {
                 red: *gray as u8,
                 green: *gray as u8,
                 blue: *gray as u8,
                 alpha: 0xff,
             },
-            BacgroundColor::TrueColor((red, green, blue)) => RGBA {
+            BackgroundColor::TrueColor((red, green, blue)) => RGBA {
                 red: *red as u8,
                 green: *green as u8,
                 blue: *blue as u8,
                 alpha: 0xff,
             },
-            BacgroundColor::Index(index) => {
+            BackgroundColor::Index(index) => {
                 let index = *index as usize;
                 let pallete = header.pallete.as_deref().ok_or_else(|| {
                     png_error(
@@ -521,11 +521,11 @@ fn decode_inner_mode<B: BinaryReader, const EX: bool>(
         // through legacy RGBA8 or compositing the straight-alpha samples.
         if let Some(background) = &header.background_color {
             let bytes = match background {
-                BacgroundColor::Grayscale(g) => g.to_be_bytes().to_vec(),
-                BacgroundColor::TrueColor((r, g, b)) => {
+                BackgroundColor::Grayscale(g) => g.to_be_bytes().to_vec(),
+                BackgroundColor::TrueColor((r, g, b)) => {
                     [r.to_be_bytes(), g.to_be_bytes(), b.to_be_bytes()].concat()
                 }
-                BacgroundColor::Index(i) => vec![*i],
+                BackgroundColor::Index(i) => vec![*i],
             };
             option
                 .drawer

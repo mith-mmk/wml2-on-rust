@@ -528,7 +528,7 @@ fn public_capability_reports_psd() {
     let data = psd(1, 1, 8, 3, &[vec![1], vec![2], vec![3]], 0, &[], &[], &[]);
     assert!(wml2::get_can_decode(&data).unwrap());
     assert!(
-        wml2::get_decoder_extentions()
+        wml2::get_decoder_extensions()
             .iter()
             .any(|ext| ext == "psd")
     );

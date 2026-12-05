@@ -59,7 +59,7 @@ fn rgb_error(source: &[u8], decoded: &[u8]) -> (f64, u8) {
 fn avif_encoder_round_trips_through_wml2_decoder() {
     assert!(wml2::util::encoder_supports_format(&ImageFormat::Avif));
     assert!(
-        wml2::get_encode_extentions()
+        wml2::get_encoder_extensions()
             .iter()
             .any(|extension| extension == "avif")
     );
@@ -202,7 +202,7 @@ fn avif_encoder_lossless_alpha_round_trips_through_wml2_decode() {
 fn avif_encoder_rejects_non_srgb_color_metadata() {
     let mut image = ImageBuffer::from_buffer(2, 2, gradient(2, 2));
     let mut options = HashMap::new();
-    options.insert("cicp".to_string(), DataMap::UIntAllay(vec![9, 16, 9, 1]));
+    options.insert("cicp".to_string(), DataMap::UIntArray(vec![9, 16, 9, 1]));
     let error = image_to(&mut image, ImageFormat::Avif, Some(options)).unwrap_err();
     assert!(error.to_string().contains("standard sRGB"));
 }

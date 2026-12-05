@@ -255,7 +255,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
                 let val = val.n as f64 / val.d as f64;
                 data.push(val);
             }
-            DataMap::FloatAllay(data)
+            DataMap::FloatArray(data)
         }
         DataPack::SRational(d) => {
             if length == 1 {
@@ -267,7 +267,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
                 let val = val.n as f64 / val.d as f64;
                 data.push(val);
             }
-            DataMap::FloatAllay(data)
+            DataMap::FloatArray(data)
         }
         DataPack::Bytes(d) => {
             if length == 1 {
@@ -277,7 +277,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val as u64);
             }
-            DataMap::UIntAllay(data)
+            DataMap::UIntArray(data)
         }
         DataPack::SByte(d) => {
             if length == 1 {
@@ -287,7 +287,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val as i64);
             }
-            DataMap::SIntAllay(data)
+            DataMap::SIntArray(data)
         }
         DataPack::Undef(d) => DataMap::Raw(d.to_vec()),
 
@@ -300,7 +300,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val as u64);
             }
-            DataMap::UIntAllay(data)
+            DataMap::UIntArray(data)
         }
         DataPack::Long(d) => {
             if length == 1 {
@@ -310,7 +310,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val as u64);
             }
-            DataMap::UIntAllay(data)
+            DataMap::UIntArray(data)
         }
         DataPack::SShort(d) => {
             if length == 1 {
@@ -320,7 +320,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val as i64);
             }
-            DataMap::SIntAllay(data)
+            DataMap::SIntArray(data)
         }
         DataPack::SLong(d) => {
             if length == 1 {
@@ -330,7 +330,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val as i64);
             }
-            DataMap::SIntAllay(data)
+            DataMap::SIntArray(data)
         }
         DataPack::Float(d) => {
             if length == 1 {
@@ -340,7 +340,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val as f64);
             }
-            DataMap::FloatAllay(data)
+            DataMap::FloatArray(data)
         }
         DataPack::Double(d) => {
             if length == 1 {
@@ -350,7 +350,7 @@ pub fn convert(data: &DataPack, length: usize) -> DataMap {
             for val in d {
                 data.push(*val);
             }
-            DataMap::FloatAllay(data)
+            DataMap::FloatArray(data)
         }
         DataPack::Unkown(d) => DataMap::Raw(d.to_vec()),
     }

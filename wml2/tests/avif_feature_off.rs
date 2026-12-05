@@ -13,14 +13,14 @@ fn avif_is_not_advertised_or_decodable_without_feature() {
     let data = std::fs::read(sample_path).expect("sample AVIF should exist");
 
     assert!(
-        wml2::get_encode_extentions()
+        wml2::get_encoder_extensions()
             .iter()
             .all(|extension| extension != "avif")
     );
     assert!(matches!(format_check(&data), ImageFormat::Unknown));
     assert!(!wml2::get_can_decode(&data).unwrap());
     assert!(
-        !wml2::get_decoder_extentions()
+        !wml2::get_decoder_extensions()
             .iter()
             .any(|extension| extension == "avif")
     );
@@ -33,12 +33,12 @@ fn avif_decoder_feature_does_not_enable_encoder() {
     use wml2::util::{ImageFormat, encoder_supports_format};
 
     assert!(
-        wml2::get_decoder_extentions()
+        wml2::get_decoder_extensions()
             .iter()
             .any(|extension| extension == "avif")
     );
     assert!(
-        wml2::get_encode_extentions()
+        wml2::get_encoder_extensions()
             .iter()
             .all(|extension| extension != "avif")
     );

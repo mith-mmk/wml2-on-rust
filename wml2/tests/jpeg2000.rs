@@ -623,7 +623,7 @@ fn feature_off() {
     assert!(
         wml2::draw::image_load(include_bytes!("fixtures/review/jp2_16x16_d1_noise.j2k")).is_err()
     );
-    assert!(!wml2::get_decoder_extentions().iter().any(|v| v == "jp2"));
+    assert!(!wml2::get_decoder_extensions().iter().any(|v| v == "jp2"));
 }
 #[cfg(feature = "jpeg2000")]
 #[test]

@@ -21,7 +21,7 @@ fn q4_header() -> Vec<u8> {
 fn detects_q4_header() {
     assert!(matches!(format_check(&q4_header()), ImageFormat::Q4));
     assert!(
-        wml2::get_decoder_extentions()
+        wml2::get_decoder_extensions()
             .iter()
             .any(|extension| extension == "q4")
     );

@@ -130,7 +130,7 @@ pub(crate) fn make_metadata(
     }
     /*
         pub transparency: Option<Vec<u8>>,
-        pub background_color: Option<BacgroundColor>,
+        pub background_color: Option<BackgroundColor>,
         pub sbit: Option<Vec<u8>>,
     */
 

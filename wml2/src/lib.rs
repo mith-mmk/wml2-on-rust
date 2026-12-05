@@ -74,8 +74,8 @@ pub fn get_version() -> String {
 }
 
 // 0.0.20 new!
-/// get_decoder_extentions get extentions of WML2's decoders
-pub fn get_decoder_extentions() -> Vec<String> {
+/// get_decoder_extensions gets extensions of WML2's decoders
+pub fn get_decoder_extensions() -> Vec<String> {
     vec![
         #[cfg(feature = "bmp")]
         "bmp".to_string(),
@@ -140,8 +140,8 @@ pub fn get_can_decode(buffer: &[u8]) -> Result<bool, Box<dyn std::error::Error>>
 }
 
 // 0.0.20 new!
-/// get_encode_extentions get extentions of WML2's encoders
-pub fn get_encode_extentions() -> Vec<String> {
+/// get_encoder_extensions gets extensions of WML2's encoders
+pub fn get_encoder_extensions() -> Vec<String> {
     #[allow(unused_mut)]
     let mut exts = Vec::new();
     #[cfg(all(feature = "dds", not(feature = "noretoro")))]

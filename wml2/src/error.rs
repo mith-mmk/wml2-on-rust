@@ -148,6 +148,7 @@ pub(crate) struct Custom {
 }
 
 #[allow(unused)]
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 /// High-level error categories used by `wml2`.
 ///
@@ -163,7 +164,7 @@ pub enum ImgErrorKind {
     MemoryOfShortage,
     SizeZero,
     NoSupportFormat,
-    UnimprimentFormat,
+    UnimplementedFormat,
     IllegalData,
     DecodeError,
     EncodeError,
@@ -189,10 +190,10 @@ impl ImgErrorKind {
             OutOfMemory => "Out of memory",
             CannotDecode => "Cannot decode this decoder",
             CannotEncode => "Cannot encode this encoder",
-            MemoryOfShortage => "Memroy shortage",
+            MemoryOfShortage => "Memory shortage",
             SizeZero => "size is zero",
             NoSupportFormat => "No Support format",
-            UnimprimentFormat => "Unimplement format",
+            UnimplementedFormat => "Unimplemented format",
             IllegalData => "Illegal data",
             DecodeError => "decode error",
             EncodeError => "encode error",
@@ -206,7 +207,7 @@ impl ImgErrorKind {
             UnexpectedEof => "Unexpected EOF",
             UnsupportedFeature => "Unsupported feature",
             OSError => "OS error",
-            UnknownError => "Unkonw error",
+            UnknownError => "Unknown error",
         }
     }
 }

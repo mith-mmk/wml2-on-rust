@@ -104,7 +104,7 @@ pub(crate) fn to_string(text: &[u8], compressed: bool) -> Result<(String, String
 }
 
 #[derive(Debug, Clone)]
-pub enum BacgroundColor {
+pub enum BackgroundColor {
     Index(u8),
     Grayscale(u16),
     TrueColor((u16, u16, u16)),
@@ -142,7 +142,7 @@ pub struct PngHeader {
     pub exif: Option<Vec<u8>>,
     #[cfg(feature = "c2pa")]
     pub c2pa: Option<Vec<u8>>,
-    pub background_color: Option<BacgroundColor>,
+    pub background_color: Option<BackgroundColor>,
     pub sbit: Option<Vec<u8>>,
     pub text: Vec<(String, String)>,
     pub modified_time: Option<String>,
@@ -319,14 +319,14 @@ impl PngHeader {
                         if length != 1 {
                             return Err(chunk_size_error("bKGD", length, "1"));
                         }
-                        header.background_color = Some(BacgroundColor::Index(buffer[0]));
+                        header.background_color = Some(BackgroundColor::Index(buffer[0]));
                     }
                     0 | 4 => {
                         if length != 2 {
                             return Err(chunk_size_error("bKGD", length, "2"));
                         }
                         let color = read_u16_be(&buffer, 0);
-                        header.background_color = Some(BacgroundColor::Grayscale(color));
+                        header.background_color = Some(BackgroundColor::Grayscale(color));
                     }
                     2 | 6 => {
                         if length != 6 {
@@ -336,7 +336,7 @@ impl PngHeader {
                         let green = read_u16_be(&buffer, 2);
                         let blue = read_u16_be(&buffer, 4);
                         header.background_color =
-                            Some(BacgroundColor::TrueColor((red, green, blue)));
+                            Some(BackgroundColor::TrueColor((red, green, blue)));
                     }
                     _ => {}
                 }

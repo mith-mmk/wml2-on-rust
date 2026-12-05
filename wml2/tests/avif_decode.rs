@@ -119,7 +119,7 @@ fn format_check_recognizes_avif_sample() {
     ));
     assert!(wml2::get_can_decode(&data).unwrap());
     assert!(
-        wml2::get_decoder_extentions()
+        wml2::get_decoder_extensions()
             .iter()
             .any(|extension| extension == "avif")
     );

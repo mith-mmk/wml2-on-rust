@@ -185,7 +185,7 @@ fn ordinary_icc_overrides_nclx_and_runs_once_after_reconstruction_and_alpha() {
         );
         if name.starts_with("coded-linear") {
             assert!(
-                matches!(metadata.get("Source AV1 CICP"),Some(DataMap::UIntAllay(v)) if v[1]==8)
+                matches!(metadata.get("Source AV1 CICP"),Some(DataMap::UIntArray(v)) if v[1]==8)
             );
         }
     }

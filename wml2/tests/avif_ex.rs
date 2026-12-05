@@ -377,7 +377,7 @@ mod encode {
         assert_eq!(probe.image.bytes().unwrap(), words(&expected));
         assert!(
             matches!(probe.image.metadata.as_ref().unwrap().get("Source AV1 CICP"),
-            Some(DataMap::UIntAllay(cicp)) if cicp[1] == 16)
+            Some(DataMap::UIntArray(cicp)) if cicp[1] == 16)
         );
         assert!(
             !probe

@@ -3,6 +3,7 @@
 use bin_rs::io::read_string;
 
 /// Image formats recognized by [`format_check`].
+#[non_exhaustive]
 pub enum ImageFormat {
     Gif,  // GIF87a , GIF89a
     Jpeg, // 0xfffe

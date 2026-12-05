@@ -36,7 +36,7 @@ fn noretoro_excludes_new_retro_formats() {
 
     for extension in ["tga", "pcx", "dds", "p2"] {
         assert!(
-            !wml2::get_decoder_extentions()
+            !wml2::get_decoder_extensions()
                 .iter()
                 .any(|advertised| advertised == extension)
         );
@@ -58,7 +58,7 @@ fn noretoro_excludes_q4() {
     assert!(matches!(format_check(&header), ImageFormat::Unknown));
     assert!(!wml2::get_can_decode(&header).unwrap());
     assert!(
-        !wml2::get_decoder_extentions()
+        !wml2::get_decoder_extensions()
             .iter()
             .any(|extension| extension == "q4")
     );

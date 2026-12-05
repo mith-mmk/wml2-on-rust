@@ -191,7 +191,7 @@ fn decode_animated_webp_and_collect_frames() {
     ));
     assert!(matches!(
         metadata.get("Animation frame durations"),
-        Some(DataMap::UIntAllay(durations)) if durations == &vec![100, 100]
+        Some(DataMap::UIntArray(durations)) if durations == &vec![100, 100]
     ));
 }
 

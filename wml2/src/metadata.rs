@@ -16,6 +16,7 @@ pub mod exif;
 pub type Metadata = HashMap<String, DataMap>;
 
 /// A typed metadata value.
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq)]
 pub enum DataMap {
     /// Boolean metadata value.
@@ -23,9 +24,9 @@ pub enum DataMap {
     UInt(u64),
     SInt(i64),
     Float(f64),
-    UIntAllay(Vec<u64>),
-    SIntAllay(Vec<i64>),
-    FloatAllay(Vec<f64>),
+    UIntArray(Vec<u64>),
+    SIntArray(Vec<i64>),
+    FloatArray(Vec<f64>),
     Raw(Vec<u8>),
     Ascii(String),
     JSON(String),
@@ -45,13 +46,13 @@ impl DataMap {
             DataMap::UInt(d) => d.to_string(),
             DataMap::SInt(d) => d.to_string(),
             DataMap::Float(d) => d.to_string(),
-            DataMap::UIntAllay(d) => {
+            DataMap::UIntArray(d) => {
                 format!("{:?}", d)
             }
-            DataMap::SIntAllay(d) => {
+            DataMap::SIntArray(d) => {
                 format!("{:?}", d)
             }
-            DataMap::FloatAllay(d) => {
+            DataMap::FloatArray(d) => {
                 format!("{:?}", d)
             }
             DataMap::Raw(d) => {

@@ -109,7 +109,7 @@ pub(crate) fn make_metadata(
         );
         map.insert(
             "Animation frame durations".to_string(),
-            DataMap::UIntAllay(
+            DataMap::UIntArray(
                 parsed
                     .frames
                     .iter()

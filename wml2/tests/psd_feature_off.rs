@@ -13,7 +13,7 @@ fn psd_is_not_advertised_without_feature() {
 
     assert!(!wml2::get_can_decode(&header).unwrap());
     assert!(
-        !wml2::get_decoder_extentions()
+        !wml2::get_decoder_extensions()
             .iter()
             .any(|ext| ext == "psd")
     );

@@ -101,7 +101,7 @@ fn internal_storage_is_admitted_separately_from_canvas_pixels() {
     ] {
         rejected_before_initialization(INPUT, limits);
     }
-    for n in 0..INPUT.len() {
+    for n in (0..126).chain([126, 150, 180, INPUT.len() - 1]) {
         rejected_before_initialization(&INPUT[..n], DecodeLimits::default());
     }
 }

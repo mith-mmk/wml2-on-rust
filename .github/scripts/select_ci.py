@@ -91,11 +91,11 @@ def affected(paths, read_pair):
         elif path.startswith(('wml2/src/jpeg/', 'wml2/tests/jpeg_')):
             # TIFF's embedded JPEG path depends on this decoder too.
             codecs.update({'jpeg', 'tiff'})
-        elif path in {'wml2/src/tiff/header.rs', 'wml2/src/tiff/mod.rs'}:
+        elif path in {'wml2/src/exif/header.rs', 'wml2/src/exif/mod.rs', 'wml2/src/tiff/mod.rs'}:
             # TiffHeaders is embedded in the shared DataMap enum. This file also
             # owns public types/reexports, so path-only selection cannot narrow it.
             return CODECS, True, 'shared TIFF metadata types or module wiring'
-        elif path.startswith(('wml2/src/tiff/', 'wml2/tests/tiff_')) or path == 'wml2/src/highres/tiff.rs':
+        elif path.startswith(('wml2/src/exif/', 'wml2/src/tiff/', 'wml2/tests/tiff_')) or path == 'wml2/src/highres/tiff.rs':
             # JPEG/PNG/WebP/JXL EXIF also call the TIFF directory reader.
             codecs.update(LOCAL_CODECS | {'jpeg-xl'})
         elif path == 'wml2/src/metadata/exif.rs':

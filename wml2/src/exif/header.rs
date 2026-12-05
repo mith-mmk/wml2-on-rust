@@ -12,7 +12,7 @@ type Error = Box<dyn std::error::Error>;
 use crate::color::RGBA;
 use crate::error::ImgError;
 use crate::error::ImgErrorKind;
-use crate::tiff::util::print_tags;
+use crate::exif::util::print_tags;
 use bin_rs::Endian;
 use bin_rs::io::*;
 use bin_rs::reader::BinaryReader;

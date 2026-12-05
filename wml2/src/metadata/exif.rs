@@ -1,6 +1,9 @@
 //! Convenience helpers for TIFF-style EXIF metadata.
 
-use crate::tiff::header::{DataPack, Rational, TiffHeader, TiffHeaders, exif_to_bytes};
+pub use crate::exif::header::{
+    DataPack, Rational, SRational, TiffHeader, TiffHeaders, exif_to_bytes, read_tags,
+};
+pub use crate::exif::tags::{gps_mapper, tag_mapper};
 use bin_rs::reader::BytesReader;
 
 type Error = Box<dyn std::error::Error>;
@@ -27,7 +30,7 @@ pub struct GpsCoordinate {
 /// Parses a TIFF byte stream used by EXIF APP1/eXIf payloads.
 pub fn parse_exif(data: &[u8]) -> Result<TiffHeaders, Error> {
     let mut reader = BytesReader::new(data);
-    crate::tiff::ifd::TiffDocument::read_exif(&mut reader)?.headers()
+    crate::exif::ifd::TiffDocument::read_exif(&mut reader)?.headers()
 }
 
 /// Serializes a parsed EXIF tree into a TIFF byte stream.

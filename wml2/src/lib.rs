@@ -188,6 +188,8 @@ mod color_convert;
 pub mod draw;
 pub mod encoder;
 pub mod error;
+#[cfg(feature = "exif")]
+mod exif;
 #[cfg(feature = "gif")]
 pub mod gif;
 #[cfg(feature = "ico")]
@@ -225,7 +227,7 @@ pub mod psd;
     all(feature = "q4", not(feature = "noretoro"))
 ))]
 mod retro;
-#[cfg(any(feature = "tiff", feature = "exif"))]
+#[cfg(feature = "tiff")]
 pub mod tiff;
 pub mod util;
 #[cfg(all(feature = "vsp", not(feature = "noretoro")))]

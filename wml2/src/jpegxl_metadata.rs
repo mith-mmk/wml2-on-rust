@@ -225,7 +225,7 @@ fn exif_data(
     remaining: usize,
     space: usize,
     outer: DecodeLimits,
-) -> Result<Option<(crate::tiff::header::TiffHeaders, usize)>, Error> {
+) -> Result<Option<(crate::exif::header::TiffHeaders, usize)>, Error> {
     use bin_rs::reader::BytesReader;
     let Some(offset) = data.get(..4) else {
         return Ok(None);
@@ -257,7 +257,7 @@ fn exif_data(
     let result = limits::scope(inner, || {
         #[cfg(test)]
         EXIF_PARSES.with(|n| n.set(n.get() + 1));
-        let document = crate::tiff::ifd::TiffDocument::read_exif(&mut BytesReader::new(tiff))?;
+        let document = crate::exif::ifd::TiffDocument::read_exif(&mut BytesReader::new(tiff))?;
         let reserved = add(mul(document.metadata_bytes, 4)?, EXIF_FIXED)?;
         limits::check(
             add(reserved, 4)?,
@@ -274,7 +274,7 @@ fn exif_data(
         // in indexed raw metadata, but never advertise a second rotation.
         let mut orientation = false;
         for tag in headers.headers.iter_mut().filter(|tag| tag.tagid == 0x112) {
-            tag.data = crate::tiff::header::DataPack::Short(vec![1]);
+            tag.data = crate::exif::header::DataPack::Short(vec![1]);
             tag.length = 1;
             orientation = true;
         }
@@ -304,8 +304,8 @@ fn exif_data(
 }
 
 #[cfg(feature = "exif")]
-fn header_bytes(headers: &crate::tiff::header::TiffHeaders) -> Result<usize, Error> {
-    use crate::tiff::header::DataPack;
+fn header_bytes(headers: &crate::exif::header::TiffHeaders) -> Result<usize, Error> {
+    use crate::exif::header::DataPack;
     fn owned<T>(values: &Vec<T>) -> Result<usize, Error> {
         mul(values.capacity(), std::mem::size_of::<T>())
     }

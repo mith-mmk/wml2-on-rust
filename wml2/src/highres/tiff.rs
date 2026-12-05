@@ -21,7 +21,7 @@ pub fn decode_native(data: &[u8], limits: &DecodeLimits) -> Result<ImageFrame, E
         let page = Tiff::new(&mut reader)?;
         let display = std::iter::once(&page)
             .chain(page.multi_page.iter())
-            .find(|page| crate::tiff::page::is_display_page(page))
+            .find(|page| crate::exif::page::is_display_page(page))
             .ok_or_else(|| unsupported("TIFF contains no full-resolution image page"))?;
         decode_page(&mut reader, display)
     })
@@ -35,16 +35,16 @@ pub fn decode_native_pages(data: &[u8], limits: &DecodeLimits) -> Result<Vec<Ima
         let mut total = 0usize;
         for page in std::iter::once(&first)
             .chain(first.multi_page.iter())
-            .filter(|page| crate::tiff::page::is_display_page(page))
+            .filter(|page| crate::exif::page::is_display_page(page))
         {
             let bytes = usize::try_from(page.width)?
                 .checked_mul(usize::try_from(page.height)?)
                 .and_then(|n| n.checked_mul(usize::from(page.samples_per_pixel)))
                 .and_then(|n| n.checked_mul(2))
-                .ok_or_else(|| crate::tiff::ifd::invalid("TIFF native frame size overflow"))?;
+                .ok_or_else(|| crate::exif::ifd::invalid("TIFF native frame size overflow"))?;
             total = total
                 .checked_add(bytes)
-                .ok_or_else(|| crate::tiff::ifd::invalid("TIFF native animation size overflow"))?;
+                .ok_or_else(|| crate::exif::ifd::invalid("TIFF native animation size overflow"))?;
             crate::limits::check(total, limits.animation_bytes, "TIFF native pages")?;
             frames.push(decode_page(&mut reader, page)?);
         }

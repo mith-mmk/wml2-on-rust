@@ -1,7 +1,7 @@
 //! WebP metadata extraction helpers.
 
+use crate::exif::header::read_tags;
 use crate::metadata::DataMap;
-use crate::tiff::header::read_tags;
 use crate::warning::ImgWarnings;
 use crate::webp::decoder::{DecoderError, WebpFormat, get_features, parse_animation_webp};
 use crate::webp::warning::{WebpWarning, WebpWarningKind};

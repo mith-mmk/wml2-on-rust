@@ -47,7 +47,7 @@ class SelectionTests(unittest.TestCase):
     def test_local_codecs_exif_and_embedded_jpeg_dependencies(self):
         for path, expected in [
             ('wml2/src/jpeg/decoder.rs', {'jpeg', 'tiff'}),
-            ('wml2/src/tiff/ifd.rs', selection.LOCAL_CODECS | {'jpeg-xl'}),
+            ('wml2/src/exif/ifd.rs', selection.LOCAL_CODECS | {'jpeg-xl'}),
             ('wml2/src/highres/tiff.rs', selection.LOCAL_CODECS | {'jpeg-xl'}),
             ('wml2/src/metadata/exif.rs', selection.LOCAL_CODECS | {'jpeg-xl'}),
             ('wml2/src/png/decoder.rs', {'png', 'tiff'}),
@@ -63,14 +63,14 @@ class SelectionTests(unittest.TestCase):
         for path in ['wml2/src/error.rs', 'wml2/src/lib.rs', 'wml2/src/decode_guard.rs',
                      'wml2/src/image_buffer_ex.rs', 'wml2/src/warning.rs',
                      'wml2/src/highres/types.rs', 'wml2/src/metadata.rs',
-                     'wml2/src/tiff/header.rs', 'wml2/src/tiff/mod.rs']:
+                     'wml2/src/exif/header.rs', 'wml2/src/tiff/mod.rs']:
             self.assertTrue(self.classify(['wml2-test/examples/converter.rs', path])[1])
 
     def test_smoke_none_full_and_matrix_partition(self):
         for paths, expected in [
             (['wml2-test/examples/converter.rs'], dict.fromkeys(selection.CODECS, 'smoke')),
             (['README.md'], dict.fromkeys(selection.CODECS, 'none')),
-            (['wml2/src/tiff/ifd.rs'], {c: 'full' if c == 'jpeg-xl' else 'none' for c in selection.CODECS}),
+            (['wml2/src/exif/ifd.rs'], {c: 'full' if c == 'jpeg-xl' else 'none' for c in selection.CODECS}),
             (['wml2/src/draw.rs'], dict.fromkeys(selection.CODECS, 'full')),
             (['wml2/src/jpeg2000.rs', 'wml2-test/examples/converter.rs'],
              {'jpeg2000': 'full', 'avif': 'smoke', 'jpeg-xl': 'smoke'}),

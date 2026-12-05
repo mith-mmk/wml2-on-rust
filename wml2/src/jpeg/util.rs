@@ -127,7 +127,7 @@ pub fn print_header(header: &JpegHaeder, option: usize) -> Box<String> {
                         if option & 0x10 == 0x10 {
                             // Exif tag full display flag
                             str += "Exif\n";
-                            str = str + &crate::tiff::util::print_tags(exif);
+                            str = str + &crate::exif::util::print_tags(exif);
                         } else {
                             str = str + &format!("Exif has{} tags\n", exif.headers.len());
                         }

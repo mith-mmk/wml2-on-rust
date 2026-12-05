@@ -73,48 +73,16 @@ fn animation_with_workspace(
     )?;
     let input = unpack(bytes, limits)?;
     check()?;
-    let h = preflight_image::<true>(&input, limits)?;
-    check()?;
-    let plan = h
-        .animation
-        .as_ref()
-        .ok_or_else(|| invalid("missing animation plan"))?;
-    let pixels = mul(h.width, h.height)?;
-    let frame_bytes = mul(pixels, 8)?;
-    let n = plan.ticks.len();
+    let prefix = dimensions::prefix(&input.codestream[..input.codestream.len().min(MAX_HEADER)])
+        .map_err(prefix_error)?;
+    let header_workspace = add(1024 * 1024, mul(input.metadata_bytes, 2)?)?;
     limits::check(
-        mul(frame_bytes, n)?,
-        limits.animation_bytes,
-        "JPEG XL cumulative buffered animation output",
+        header_workspace,
+        limits.expanded_bytes,
+        "JPEG XL header workspace",
     )?;
-    let descriptors = add(
-        add(
-            std::mem::size_of::<JxlAnimationImage>(),
-            mul(n, std::mem::size_of::<JxlAnimationFrame>())?,
-        )?,
-        add(
-            std::mem::size_of::<JxlPixelFormat>(),
-            mul(
-                usize::from(h.alpha_bits.is_some()),
-                std::mem::size_of::<Option<JxlDataFormat>>(),
-            )?,
-        )?,
-    )?;
-    limits::check(
-        add(plan.metadata, descriptors)?,
-        limits.metadata_bytes,
-        "JPEG XL animation descriptors",
-    )?;
-    let mut workspace =
-        AnimationBudget::new(add(h.workspace, resident_bytes)?, original_workspace)?;
-    workspace.claim(
-        mul(frame_bytes, n)?,
-        "JPEG XL all buffered animation canvases",
-    )?;
-    workspace.claim(descriptors, "JPEG XL animation descriptors")?;
-    workspace.claim(64 * 1024, "JPEG XL animation profile temporary")?;
     let mut options = JxlDecoderOptions::default();
-    options.sample_limit = Some(h.sample_limit);
+    options.sample_limit = sample_limit_for_limits(limits);
     options.adjust_orientation = true;
     options.skip_preview = true;
     options.coalescing = true;
@@ -133,29 +101,75 @@ fn animation_with_workspace(
         Event::BasicInfo,
     )?;
     check()?;
+    let source_header_bytes = input.codestream.len().saturating_sub(stream.len());
     let info = decoder
         .basic_info()
-        .ok_or_else(|| invalid("missing animation basic info"))?;
+        .ok_or_else(|| invalid("missing animation basic info"))?
+        .clone();
     let a = info
         .animation
         .as_ref()
-        .ok_or_else(|| invalid("missing codec animation timing"))?;
-    if info.size != (h.width, h.height)
-        || info.orientation as u8 != h.orientation
-        || info.uses_original_profile != h.uses_original_profile
-        || !matches!(info.bit_depth,JxlBitDepth::Int{bits_per_sample}if bits_per_sample==u32::from(h.bits))
-        || info.extra_channels.len() != usize::from(h.alpha_bits.is_some())
+        .ok_or_else(|| unsupported("animation header required"))?;
+    let bits = match info.bit_depth {
+        JxlBitDepth::Int { bits_per_sample } if matches!(bits_per_sample, 8 | 16) => {
+            bits_per_sample as u8
+        }
+        _ => {
+            return Err(unsupported(
+                "buffered animation requires Gray/RGB8/16, optional matching straight full-resolution Alpha, no preview/SMPTE",
+            ));
+        }
+    };
+    if a.have_timecodes
+        || a.tps_numerator == 0
+        || a.tps_denominator == 0
+        || info.preview_size.is_some()
+        || info.extra_channels.len() > 1
         || info
             .extra_channels
             .iter()
             .any(|c| c.ec_type != jxl_codec::api::ExtraChannel::Alpha || c.alpha_associated)
-        || a.tps_numerator != plan.numerator
-        || a.tps_denominator != plan.denominator
-        || a.num_loops != plan.loops
-        || a.have_timecodes
     {
-        return Err(invalid("animation basic info disagrees with preflight"));
+        return Err(unsupported(
+            "buffered animation requires Gray/RGB8/16, optional matching straight full-resolution Alpha, no preview/SMPTE",
+        ));
     }
+    let alpha_bits = info.extra_channels.first().map(|_| bits);
+    let embedded_profile = decoder
+        .embedded_color_profile()
+        .ok_or_else(|| invalid("missing animation source profile"))?;
+    let (_, color_channels) = validate_color_profile(embedded_profile, &info.tone_mapping)?;
+    let (width, height) = info.size;
+    if width == 0 || height == 0 {
+        return Err(invalid("JPEG XL animation dimensions must be non-zero"));
+    }
+    let pixels = mul(width, height)?;
+    limits::check(pixels, limits.pixels, "JPEG XL pixels")?;
+    let frame_bytes = mul(pixels, 8)?;
+    let descriptors = add(
+        std::mem::size_of::<JxlAnimationImage>(),
+        add(
+            std::mem::size_of::<JxlPixelFormat>(),
+            mul(
+                usize::from(alpha_bits.is_some()),
+                std::mem::size_of::<Option<JxlDataFormat>>(),
+            )?,
+        )?,
+    )?;
+    let base_metadata = add(add(input.metadata_bytes, source_header_bytes)?, 16 * 1024)?;
+    limits::check(
+        add(base_metadata, descriptors)?,
+        limits.metadata_bytes,
+        "JPEG XL animation descriptors",
+    )?;
+    let base_workspace = add(
+        add(header_workspace, mul(input.codestream.len(), 2)?)?,
+        mul(pixels, 128)?,
+    )?;
+    let mut workspace =
+        AnimationBudget::new(add(base_workspace, resident_bytes)?, original_workspace)?;
+    workspace.claim(descriptors, "JPEG XL animation descriptors")?;
+    workspace.claim(64 * 1024, "JPEG XL animation profile temporary")?;
     let mut formats = Vec::new();
     let ec = info.extra_channels.len();
     formats.try_reserve_exact(ec)?;
@@ -170,7 +184,7 @@ fn animation_with_workspace(
             extra_channel_format: formats,
         })
         .map_err(|e| cancellation.codec_error(e))?;
-    let mut metadata = add(plan.metadata, descriptors)?;
+    let mut metadata = add(base_metadata, descriptors)?;
     let mut copy = |key: &str, data: &[u8]| -> Result<Vec<u8>, Error> {
         let next = add(metadata, data.len())?;
         limits::check(
@@ -189,7 +203,7 @@ fn animation_with_workspace(
     };
     let source_header = copy(
         "animation source header",
-        &input.codestream[..h.source_header_bytes],
+        &input.codestream[..source_header_bytes],
     )?;
     let source_icc = {
         let p = decoder
@@ -197,7 +211,7 @@ fn animation_with_workspace(
             .ok_or_else(|| invalid("missing animation source profile"))?
             .try_as_icc()
             .ok_or_else(|| unsupported("animation source ICC unavailable"))?;
-        validate_icc(&p, h.color_channels)?;
+        validate_icc(&p, color_channels)?;
         copy("animation source ICC", &p)?
     };
     let output_icc = {
@@ -205,8 +219,7 @@ fn animation_with_workspace(
         copy("animation output ICC", &p)?
     };
     let mut frames = Vec::new();
-    frames.try_reserve_exact(n)?;
-    for (index, &ticks) in plan.ticks.iter().enumerate() {
+    loop {
         check()?;
         expect_event(
             decoder
@@ -215,41 +228,64 @@ fn animation_with_workspace(
             Event::FrameHeader,
         )?;
         check()?;
+        let frame_count = add(frames.len(), 1)?;
+        limits::check(frame_count, limits.frames, "JPEG XL animation frames")?;
+        limits::check(
+            mul(frame_bytes, frame_count)?,
+            limits.animation_bytes,
+            "JPEG XL cumulative buffered animation output",
+        )?;
+        workspace.claim(frame_bytes, "JPEG XL animation frame canvas")?;
+        let next_meta = add(metadata, std::mem::size_of::<JxlAnimationFrame>())?;
+        limits::check(
+            next_meta,
+            limits.metadata_bytes,
+            "JPEG XL animation frame descriptor",
+        )?;
+        workspace.claim(
+            std::mem::size_of::<JxlAnimationFrame>(),
+            "JPEG XL animation frame descriptor",
+        )?;
+        metadata = next_meta;
         let scan = decoder
             .scanned_frames()
             .last()
-            .ok_or_else(|| invalid("missing visible animation scan"))?;
-        if scan.index != index || scan.duration_ticks != ticks || scan.is_last != (index + 1 == n) {
-            return Err(invalid("animation visible timing disagrees with preflight"));
-        }
+            .ok_or_else(|| invalid("missing visible animation scan"))?
+            .clone();
+        let ticks = scan.duration_ticks;
         let mut rgba16 = Vec::new();
         rgba16.try_reserve_exact(mul(pixels, 4)?)?;
         rgba16.resize(mul(pixels, 4)?, 0u16);
-        {
+        let has_more_frames = {
             // SAFETY: initialized exclusive native-endian u16 storage; checked
             // dimensions and byte extent cover exactly this owned full canvas.
             let data = unsafe {
                 std::slice::from_raw_parts_mut(rgba16.as_mut_ptr().cast::<u8>(), frame_bytes)
             };
-            let mut buffer = JxlOutputBuffer::new(data, h.height, mul(h.width, 8)?);
-            expect_event(
-                decoder
-                    .process(
-                        &mut stream,
-                        Some(std::slice::from_mut(&mut buffer)),
-                        Some(&mut runner),
-                    )
-                    .map_err(|e| cancellation.codec_error(e))?,
-                Event::FrameComplete {
-                    has_more_frames: index + 1 < n,
-                },
-            )?;
-        }
+            let mut buffer = JxlOutputBuffer::new(data, height, mul(width, 8)?);
+            let event = decoder
+                .process(
+                    &mut stream,
+                    Some(std::slice::from_mut(&mut buffer)),
+                    Some(&mut runner),
+                )
+                .map_err(|e| cancellation.codec_error(e))?;
+            match event {
+                Event::FrameComplete { has_more_frames } => has_more_frames,
+                Event::NeedMoreInput { .. } => {
+                    return Err(error(ImgErrorKind::UnexpectedEof, "truncated JPEG XL"));
+                }
+                _ => return Err(invalid("unexpected JPEG XL decoder event")),
+            }
+        };
         check()?;
         frames.push(JxlAnimationFrame {
             duration_ticks: ticks,
             rgba16,
         });
+        if !has_more_frames {
+            break;
+        }
     }
     expect_event(
         decoder
@@ -257,9 +293,7 @@ fn animation_with_workspace(
             .map_err(|e| cancellation.codec_error(e))?,
         Event::Complete,
     )?;
-    if decoder.file_length() != Some(input.codestream.len() as u64)
-        || decoder.scanned_frames().len() != n
-    {
+    if decoder.file_length() != Some(input.codestream.len() as u64) || frames.is_empty() {
         return Err(invalid("trailing/incomplete animation stream"));
     }
     check()?;
@@ -271,13 +305,13 @@ fn animation_with_workspace(
     check()?;
     Ok((
         JxlAnimationImage {
-            dimensions: h.dimensions,
-            source_orientation: h.orientation,
-            bits_per_sample: h.bits,
-            alpha_bits_per_sample: h.alpha_bits,
-            ticks_per_second_numerator: plan.numerator,
-            ticks_per_second_denominator: plan.denominator,
-            loop_count: plan.loops,
+            dimensions: prefix.dimensions,
+            source_orientation: info.orientation as u8,
+            bits_per_sample: bits,
+            alpha_bits_per_sample: alpha_bits,
+            ticks_per_second_numerator: a.tps_numerator,
+            ticks_per_second_denominator: a.tps_denominator,
+            loop_count: a.num_loops,
             frames,
             source_icc,
             output_icc,

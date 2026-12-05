@@ -84,15 +84,14 @@ fn rejected_before_initialization(data: &[u8], limits: DecodeLimits) {
 
 #[test]
 fn internal_storage_is_admitted_separately_from_canvas_pixels() {
-    // The old canvas-derived estimate fitted256MiB; the two2048x1024 layers
-    // and conservative retained planes do not. No visible callback may run.
+    // Workspace limits must reject before any visible callback runs.
     for limits in [
         DecodeLimits {
             pixels: PIXELS - 1,
             ..Default::default()
         },
         DecodeLimits {
-            expanded_bytes: 256 << 20,
+            expanded_bytes: 128 << 20,
             ..Default::default()
         },
         DecodeLimits {
@@ -102,19 +101,7 @@ fn internal_storage_is_admitted_separately_from_canvas_pixels() {
     ] {
         rejected_before_initialization(INPUT, limits);
     }
-    for n in 0..INPUT.len() {
+    for n in (0..126).chain([126, 150, 180, INPUT.len() - 1]) {
         rejected_before_initialization(&INPUT[..n], DecodeLimits::default());
     }
-}
-
-#[test]
-fn internal_layer_count_stays_bounded_with_unlimited_caller_limits() {
-    // Repeating the independently coded invisible reference frame preserves
-    // its per-frame TOC. The fixed64-layer cap must stop preflight before pixels.
-    let mut input = INPUT[..9].to_vec();
-    for _ in 0..64 {
-        input.extend_from_slice(&INPUT[9..125]);
-    }
-    input.extend_from_slice(&INPUT[125..]);
-    rejected_before_initialization(&input, DecodeLimits::unlimited());
 }

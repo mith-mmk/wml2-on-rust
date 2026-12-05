@@ -37,10 +37,20 @@ fn compare8(actual: impl Iterator<Item = u8>) {
 
 #[test]
 fn xyb_icc_native_uses_srgb_reconstruction_not_embedded_coordinates() {
-    use jxl_preflight::headers::{FileHeader, JxlHeader};
-    let header = FileHeader::read(&mut jxl_preflight::bit_reader::BitReader::new(INPUT)).unwrap();
-    assert!(header.image_metadata.xyb_encoded);
-    assert!(header.image_metadata.color_encoding.want_icc);
+    use jxl_codec::api::{Event, JxlColorProfile, JxlDecoder, JxlDecoderOptions};
+    let mut stream = INPUT;
+    let mut dec = JxlDecoder::new(JxlDecoderOptions::default());
+    dec.close_input();
+    assert_eq!(
+        dec.process(&mut stream, None, None).unwrap(),
+        Event::BasicInfo
+    );
+    let info = dec.basic_info().unwrap();
+    assert!(!info.uses_original_profile);
+    assert!(matches!(
+        dec.embedded_color_profile(),
+        Some(JxlColorProfile::Icc(_))
+    ));
     let image =
         animation_rgba16_from_with_limits_and_cancel(INPUT, Default::default(), &|| false).unwrap();
     assert_eq!(

@@ -42,18 +42,24 @@ fn rounded(v: u16) -> u8 {
 }
 #[test]
 fn gray_native_matches_every_libjxl_sample_and_source_code() {
-    use jxl_preflight::headers::{FileHeader, JxlHeader, color_encoding::ColorSpace};
+    use jxl_codec::api::{Event, JxlColorEncoding, JxlColorProfile, JxlDecoder, JxlDecoderOptions};
     for c in CASES {
-        let h = FileHeader::read(&mut jxl_preflight::bit_reader::BitReader::new(c.input)).unwrap();
+        let mut stream = c.input;
+        let mut dec = JxlDecoder::new(JxlDecoderOptions::default());
+        dec.close_input();
         assert_eq!(
-            h.image_metadata.color_encoding.color_space,
-            ColorSpace::Gray
+            dec.process(&mut stream, None, None).unwrap(),
+            Event::BasicInfo
         );
-        assert!(!h.image_metadata.xyb_encoded);
-        assert_eq!(
-            h.image_metadata.extra_channel_info.len(),
-            usize::from(c.alpha)
-        );
+        let info = dec.basic_info().unwrap();
+        assert!(matches!(
+            dec.embedded_color_profile(),
+            Some(JxlColorProfile::Simple(
+                JxlColorEncoding::GrayscaleColorSpace { .. }
+            ))
+        ));
+        assert!(info.uses_original_profile);
+        assert_eq!(info.extra_channels.len(), usize::from(c.alpha));
         let i =
             animation_rgba16_from_with_limits_and_cancel(c.input, Default::default(), &|| false)
                 .unwrap();

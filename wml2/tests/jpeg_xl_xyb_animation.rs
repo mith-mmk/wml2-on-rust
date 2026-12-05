@@ -52,10 +52,17 @@ fn compare(actual: impl Iterator<Item = u8>, gold: &[u8]) {
 }
 #[test]
 fn xyb_native_all_frames_match_libjxl_with_exact_timing_and_alpha() {
-    use jxl_preflight::headers::{FileHeader, JxlHeader};
+    use jxl_codec::api::{Event, JxlDecoder, JxlDecoderOptions};
     for c in CASES {
-        let h = FileHeader::read(&mut jxl_preflight::bit_reader::BitReader::new(c.input)).unwrap();
-        assert!(h.image_metadata.xyb_encoded);
+        let mut stream = c.input;
+        let mut dec = JxlDecoder::new(JxlDecoderOptions::default());
+        dec.close_input();
+        assert_eq!(
+            dec.process(&mut stream, None, None).unwrap(),
+            Event::BasicInfo
+        );
+        let info = dec.basic_info().unwrap();
+        assert!(!info.uses_original_profile);
         let image =
             animation_rgba16_from_with_limits_and_cancel(c.input, Default::default(), &|| false)
                 .unwrap();
@@ -231,34 +238,38 @@ fn compare_16bit(actual: impl Iterator<Item = u16>) {
 
 #[test]
 fn xyb16_native_matches_independent_full_precision_libjxl_frames() {
-    use jxl_preflight::headers::color_encoding::{
-        ColorSpace, Primaries, RenderingIntent, TransferFunction, WhitePoint,
+    use jxl_codec::api::{
+        Event, ExtraChannel, JxlBitDepth, JxlColorEncoding, JxlColorProfile, JxlDecoder,
+        JxlDecoderOptions, JxlPrimaries, JxlTransferFunction, JxlWhitePoint, RenderingIntent,
     };
-    use jxl_preflight::headers::{FileHeader, JxlHeader};
-    let h = FileHeader::read(&mut jxl_preflight::bit_reader::BitReader::new(XYB16)).unwrap();
-    let m = &h.image_metadata;
-    assert!(m.xyb_encoded);
-    assert_eq!(m.bit_depth.bits_per_sample(), 16);
-    assert!(!m.bit_depth.floating_point_sample());
-    assert_eq!(m.extra_channel_info.len(), 1);
-    let alpha = &m.extra_channel_info[0];
+    let mut stream = XYB16;
+    let mut dec = JxlDecoder::new(JxlDecoderOptions::default());
+    dec.close_input();
     assert_eq!(
-        alpha.ec_type,
-        jxl_preflight::headers::extra_channels::ExtraChannel::Alpha
+        dec.process(&mut stream, None, None).unwrap(),
+        Event::BasicInfo
     );
-    assert_eq!(alpha.bit_depth().bits_per_sample(), 16);
-    assert!(!alpha.bit_depth().floating_point_sample());
-    assert!(!alpha.alpha_associated());
-    assert_eq!(alpha.dim_shift(), 0);
-    assert!(!m.color_encoding.want_icc);
-    assert_eq!(m.color_encoding.color_space, ColorSpace::RGB);
-    assert_eq!(m.color_encoding.white_point, WhitePoint::D65);
-    assert_eq!(m.color_encoding.primaries, Primaries::SRGB);
+    let info = dec.basic_info().unwrap();
+    assert!(!info.uses_original_profile);
     assert_eq!(
-        m.color_encoding.tf.transfer_function,
-        TransferFunction::SRGB
+        info.bit_depth,
+        JxlBitDepth::Int {
+            bits_per_sample: 16
+        }
     );
-    assert_eq!(m.color_encoding.rendering_intent, RenderingIntent::Relative);
+    assert_eq!(info.extra_channels.len(), 1);
+    let alpha = &info.extra_channels[0];
+    assert_eq!(alpha.ec_type, ExtraChannel::Alpha);
+    assert!(!alpha.alpha_associated);
+    assert!(matches!(
+        dec.embedded_color_profile(),
+        Some(JxlColorProfile::Simple(JxlColorEncoding::RgbColorSpace {
+            white_point: JxlWhitePoint::D65,
+            primaries: JxlPrimaries::SRGB,
+            transfer_function: JxlTransferFunction::SRGB,
+            rendering_intent: RenderingIntent::Relative,
+        }))
+    ));
     let image =
         animation_rgba16_from_with_limits_and_cancel(XYB16, Default::default(), &|| false).unwrap();
     assert_eq!(

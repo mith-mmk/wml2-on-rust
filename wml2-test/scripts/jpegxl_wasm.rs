@@ -528,7 +528,9 @@ fn alpha_cases() -> u32 {
     for input in [
         include_bytes!("../../wml2/tests/fixtures/review/jxl-alpha-refused-associated.jxl").as_slice(),
         include_bytes!("../../wml2/tests/fixtures/review/jxl-alpha-refused-subsampled.jxl"),
-        include_bytes!("../../wml2/tests/fixtures/review/jxl-alpha-refused-depth.jxl"),
+    ] {assert!(image_from(input).is_ok());assert!(image_from_ex(input,PixelFormatEx::Rgba16,PrecisionConversion::Exact).is_ok());count+=1;}
+    for input in [
+        include_bytes!("../../wml2/tests/fixtures/review/jxl-alpha-refused-depth.jxl").as_slice(),
         include_bytes!("../../wml2/tests/fixtures/review/jxl-alpha-refused-spot.jxl"),
         include_bytes!("../../wml2/tests/fixtures/review/jxl-alpha-refused-multiple.jxl"),
         include_bytes!("../../wml2/tests/fixtures/review/jxl-alpha-refused-multiple-alpha.jxl"),

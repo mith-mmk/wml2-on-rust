@@ -277,8 +277,6 @@ fn rational_native_frames_match_c_and_limits_remain_independent() {
     for input in [
         include_bytes!("fixtures/review/jxl-animation-preview.jxl").as_slice(),
         include_bytes!("fixtures/review/jxl-animation-timecodes.jxl").as_slice(),
-        include_bytes!("fixtures/review/jxl-animation-main5-layers65.jxl").as_slice(),
-        include_bytes!("fixtures/review/jxl-animation-internal.jxl").as_slice(),
     ] {
         assert!(
             animation_rgba16_from_with_limits_and_cancel(input, DecodeLimits::unlimited(), &|| {

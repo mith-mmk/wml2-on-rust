@@ -2,7 +2,7 @@
 """Check WML2's explicit JPEG IDCT conflict and broad compatible features.
 
 `--all-features` is intentionally invalid because it enables three JPEG IDCTs.
-Compatible checks cover every decoder and, separately, the noretoro disable flag.
+Compatible checks cover every decoder and optional feature together.
 """
 import argparse
 import json
@@ -38,10 +38,7 @@ def main():
     if conflict.returncode == 0 or expected not in conflict_log:
         raise RuntimeError('all-features did not produce the expected IDCT conflict; '
                            f'see {output / "all-features.log"}')
-    # noretoro is a disabling feature; including it alone would hide every
-    # retro codec even when their individual format features are enabled.
-    profiles = {'all-codecs': [n for n in names if n != 'noretoro'],
-                'noretoro': names}
+    profiles = {'all-codecs': names}
     for profile, features in profiles.items():
         checks = [
             ['check', *common, '--all-targets', '--no-default-features', '--features', ','.join(features)],

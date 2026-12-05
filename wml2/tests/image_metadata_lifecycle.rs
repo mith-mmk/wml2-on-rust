@@ -344,7 +344,7 @@ fn animation_next_does_not_restart_metadata_lifecycle() {
     );
 }
 
-#[cfg(feature = "ico-png")]
+#[cfg(all(feature = "ico", feature = "png"))]
 #[test]
 fn embedded_png_guard_does_not_restart_outer_image() {
     let png = png(true, false);

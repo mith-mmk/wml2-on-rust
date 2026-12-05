@@ -107,23 +107,23 @@ pub fn get_decoder_extensions() -> Vec<String> {
         "webp".to_string(),
         #[cfg(feature = "avif")]
         "avif".to_string(),
-        #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+        #[cfg(feature = "tga")]
         "tga".to_string(),
-        #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+        #[cfg(feature = "pcx")]
         "pcx".to_string(),
-        #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+        #[cfg(feature = "dds")]
         "dds".to_string(),
-        #[cfg(all(feature = "pic2", not(feature = "noretoro")))]
+        #[cfg(feature = "pic2")]
         "p2".to_string(),
-        #[cfg(all(feature = "q4", not(feature = "noretoro")))]
+        #[cfg(feature = "q4")]
         "q4".to_string(),
-        #[cfg(all(feature = "mag", not(feature = "noretoro")))]
+        #[cfg(feature = "mag")]
         "mag".to_string(),
-        #[cfg(all(feature = "maki", not(feature = "noretoro")))]
+        #[cfg(feature = "maki")]
         "mki".to_string(),
-        #[cfg(all(feature = "pi", not(feature = "noretoro")))]
+        #[cfg(feature = "pi")]
         "pi".to_string(),
-        #[cfg(all(feature = "pic", not(feature = "noretoro")))]
+        #[cfg(feature = "pic")]
         "pic".to_string(),
     ]
 }
@@ -144,13 +144,13 @@ pub fn get_can_decode(buffer: &[u8]) -> Result<bool, Box<dyn std::error::Error>>
 pub fn get_encoder_extensions() -> Vec<String> {
     #[allow(unused_mut)]
     let mut exts = Vec::new();
-    #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+    #[cfg(feature = "dds")]
     exts.push("dds".to_string());
-    #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+    #[cfg(feature = "pcx")]
     exts.push("pcx".to_string());
     #[cfg(feature = "bmp")]
     exts.push("bmp".to_string());
-    #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+    #[cfg(feature = "tga")]
     exts.push("tga".to_string());
     #[cfg(feature = "gif")]
     exts.push("gif".to_string());
@@ -200,56 +200,56 @@ pub mod jpeg;
 pub mod jpeg2000;
 #[cfg(feature = "jpeg-xl")]
 pub mod jpegxl;
-#[cfg(all(feature = "mag", not(feature = "noretoro")))]
+#[cfg(feature = "mag")]
 pub mod mag;
-#[cfg(all(feature = "maki", not(feature = "noretoro")))]
+#[cfg(feature = "maki")]
 pub mod maki;
-#[cfg(all(feature = "pcd", not(feature = "noretoro")))]
+#[cfg(feature = "pcd")]
 pub mod pcd;
-#[cfg(all(feature = "pi", not(feature = "noretoro")))]
+#[cfg(feature = "pi")]
 pub mod pi;
-#[cfg(all(feature = "pic", not(feature = "noretoro")))]
+#[cfg(feature = "pic")]
 pub mod pic;
 #[cfg(feature = "png")]
 pub mod png;
 #[cfg(feature = "psd")]
 pub mod psd;
 #[cfg(any(
-    all(feature = "maki", not(feature = "noretoro")),
-    all(feature = "pcd", not(feature = "noretoro")),
-    all(feature = "pi", not(feature = "noretoro")),
-    all(feature = "pic", not(feature = "noretoro")),
-    all(feature = "vsp", not(feature = "noretoro")),
-    all(feature = "tga", not(feature = "noretoro")),
-    all(feature = "pcx", not(feature = "noretoro")),
-    all(feature = "dds", not(feature = "noretoro")),
-    all(feature = "pic2", not(feature = "noretoro")),
-    all(feature = "q4", not(feature = "noretoro"))
+    feature = "maki",
+    feature = "pcd",
+    feature = "pi",
+    feature = "pic",
+    feature = "vsp",
+    feature = "tga",
+    feature = "pcx",
+    feature = "dds",
+    feature = "pic2",
+    feature = "q4"
 ))]
 mod retro;
 #[cfg(feature = "tiff")]
 pub mod tiff;
 pub mod util;
-#[cfg(all(feature = "vsp", not(feature = "noretoro")))]
+#[cfg(feature = "vsp")]
 pub mod vsp;
 pub mod warning;
 //pub mod iccprofile;
 #[cfg(feature = "avif")]
 pub mod avif;
 pub mod color;
-#[cfg(all(feature = "dds", not(feature = "noretoro")))]
+#[cfg(feature = "dds")]
 pub mod dds;
 pub mod decoder;
 #[cfg(feature = "high-bit-depth")]
 pub mod highres;
 pub mod metadata;
-#[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+#[cfg(feature = "pcx")]
 pub mod pcx;
-#[cfg(all(feature = "pic2", not(feature = "noretoro")))]
+#[cfg(feature = "pic2")]
 pub mod pic2;
-#[cfg(all(feature = "q4", not(feature = "noretoro")))]
+#[cfg(feature = "q4")]
 pub mod q4;
-#[cfg(all(feature = "tga", not(feature = "noretoro")))]
+#[cfg(feature = "tga")]
 pub mod tga;
 #[cfg(feature = "webp")]
 pub mod webp;

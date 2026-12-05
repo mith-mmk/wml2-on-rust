@@ -1,4 +1,4 @@
-#[cfg(any(not(feature = "tga"), feature = "noretoro"))]
+#[cfg(not(feature = "tga"))]
 #[test]
 fn tga_encoder_is_not_advertised_when_disabled() {
     assert!(

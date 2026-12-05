@@ -1,4 +1,4 @@
-#![cfg(all(feature = "dds", not(feature = "noretoro")))]
+#![cfg(feature = "dds")]
 
 use wml2::draw::{image_from_with_limits, image_load};
 use wml2::limits::DecodeLimits;

@@ -16,29 +16,29 @@ pub enum ImageFormat {
     Webp, // RIFF . . . . WEBP
     #[cfg(feature = "avif")]
     Avif, // ISO BMFF ftyp avif/avis
-    #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+    #[cfg(feature = "tga")]
     Tga,
-    #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+    #[cfg(feature = "pcx")]
     Pcx,
-    #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+    #[cfg(feature = "dds")]
     Dds,
     //
     // Japanse old format
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "mag")]
     Mag,
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "maki")]
     Maki,
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "pi")]
     Pi,
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "pic")]
     Pic,
-    #[cfg(all(feature = "pic2", not(feature = "noretoro")))]
+    #[cfg(feature = "pic2")]
     Pic2,
-    #[cfg(all(feature = "q4", not(feature = "noretoro")))]
+    #[cfg(feature = "q4")]
     Q4,
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "vsp")]
     Vsp,
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "pcd")]
     Pcd,
     RiffFormat(String),
     Unknown,
@@ -95,19 +95,19 @@ pub fn format_check(buffer: &[u8]) -> ImageFormat {
         }
         return ImageFormat::Tiff;
     }
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "mag")]
     if buffer.len() >= 6 && buffer.starts_with(b"MAKI02") {
         return ImageFormat::Mag;
     }
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "maki")]
     if buffer.len() >= 6 && buffer.starts_with(b"MAKI01") {
         return ImageFormat::Maki;
     }
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "pi")]
     if buffer.len() >= 2 && buffer[0] == b'P' && buffer[1] == b'i' {
         return ImageFormat::Pi;
     }
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "pic")]
     if buffer.len() >= 3 && buffer[0] == b'P' && buffer[1] == b'I' && buffer[2] == b'C' {
         return ImageFormat::Pic;
     }
@@ -151,7 +151,7 @@ pub fn format_check(buffer: &[u8]) -> ImageFormat {
 
     // PCX has a stronger signature than the broad TGA/VSP heuristics.
     // In particular, version 0 PCX starts with the VSP page count 10.
-    #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+    #[cfg(feature = "pcx")]
     if buffer.len() >= 128
         && buffer[0] == 0x0a
         && buffer[2] == 1
@@ -166,7 +166,7 @@ pub fn format_check(buffer: &[u8]) -> ImageFormat {
 
     // A valid VSP header can satisfy this broad TGA signature. VSP intentionally
     // has lower priority here, so keep the TGA-first order unchanged.
-    #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+    #[cfg(feature = "tga")]
     if buffer.len() >= 18
         && buffer[1] <= 1
         && matches!(buffer[2], 1 | 2 | 3 | 9 | 10 | 11)
@@ -177,7 +177,7 @@ pub fn format_check(buffer: &[u8]) -> ImageFormat {
         return ImageFormat::Tga;
     }
 
-    #[cfg(not(feature = "noretoro"))]
+    #[cfg(feature = "vsp")]
     if buffer.len() >= 58 {
         let pixel = buffer[8];
         let start_x = bin_rs::io::read_u16_le(buffer, 0);
@@ -202,15 +202,15 @@ pub fn format_check(buffer: &[u8]) -> ImageFormat {
         }
     }
 
-    #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+    #[cfg(feature = "dds")]
     if buffer.len() >= 4 && buffer.starts_with(b"DDS ") {
         return ImageFormat::Dds;
     }
-    #[cfg(all(feature = "pic2", not(feature = "noretoro")))]
+    #[cfg(feature = "pic2")]
     if buffer.starts_with(b"P2DT") || (buffer.len() >= 132 && buffer[128..].starts_with(b"P2DT")) {
         return ImageFormat::Pic2;
     }
-    #[cfg(all(feature = "q4", not(feature = "noretoro")))]
+    #[cfg(feature = "q4")]
     if buffer.len() >= 16
         && buffer[11..16] == *b"MAJYO"
         && (buffer[2] == 2 || (buffer[1] <= 1 && buffer[3] <= 1))
@@ -264,27 +264,27 @@ pub fn decoder_supports_format(format: &ImageFormat) -> bool {
         ImageFormat::Webp => true,
         #[cfg(feature = "avif")]
         ImageFormat::Avif => true,
-        #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+        #[cfg(feature = "tga")]
         ImageFormat::Tga => true,
-        #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+        #[cfg(feature = "pcx")]
         ImageFormat::Pcx => true,
-        #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+        #[cfg(feature = "dds")]
         ImageFormat::Dds => true,
-        #[cfg(all(feature = "pic2", not(feature = "noretoro")))]
+        #[cfg(feature = "pic2")]
         ImageFormat::Pic2 => true,
-        #[cfg(all(feature = "q4", not(feature = "noretoro")))]
+        #[cfg(feature = "q4")]
         ImageFormat::Q4 => true,
-        #[cfg(all(feature = "mag", not(feature = "noretoro")))]
+        #[cfg(feature = "mag")]
         ImageFormat::Mag => true,
-        #[cfg(all(feature = "maki", not(feature = "noretoro")))]
+        #[cfg(feature = "maki")]
         ImageFormat::Maki => true,
-        #[cfg(all(feature = "pi", not(feature = "noretoro")))]
+        #[cfg(feature = "pi")]
         ImageFormat::Pi => true,
-        #[cfg(all(feature = "pic", not(feature = "noretoro")))]
+        #[cfg(feature = "pic")]
         ImageFormat::Pic => true,
-        #[cfg(all(feature = "vsp", not(feature = "noretoro")))]
+        #[cfg(feature = "vsp")]
         ImageFormat::Vsp => true,
-        #[cfg(all(feature = "pcd", not(feature = "noretoro")))]
+        #[cfg(feature = "pcd")]
         ImageFormat::Pcd => true,
         _ => false,
     }
@@ -293,11 +293,11 @@ pub fn decoder_supports_format(format: &ImageFormat) -> bool {
 /// Returns whether an encoder for `format` is enabled in the current build.
 pub fn encoder_supports_format(format: &ImageFormat) -> bool {
     match format {
-        #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+        #[cfg(feature = "dds")]
         ImageFormat::Dds => true,
-        #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+        #[cfg(feature = "pcx")]
         ImageFormat::Pcx => true,
-        #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+        #[cfg(feature = "tga")]
         ImageFormat::Tga => true,
         #[cfg(feature = "gif")]
         ImageFormat::Gif => true,

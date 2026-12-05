@@ -1,4 +1,4 @@
-#![cfg(all(feature = "tga", not(feature = "noretoro")))]
+#![cfg(feature = "tga")]
 use wml2::draw::image_load;
 fn sample(base: u8, depth: u8, palette_depth: u8, attrs: u8, rle: bool, bytes: &[u8]) -> Vec<u8> {
     let mut data = vec![0; 18];

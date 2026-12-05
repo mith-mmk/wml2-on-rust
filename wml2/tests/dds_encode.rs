@@ -1,4 +1,4 @@
-#![cfg(all(feature = "dds", not(feature = "noretoro")))]
+#![cfg(feature = "dds")]
 
 use wml2::draw::{EncodeOptions, ImageBuffer, image_load};
 

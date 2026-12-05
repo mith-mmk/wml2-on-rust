@@ -86,7 +86,7 @@ fn external_non_jpeg_ycbcr_samples_decode_when_configured() {
     }
 }
 
-#[cfg(feature = "tiff-jpeg")]
+#[cfg(all(feature = "tiff", feature = "jpeg"))]
 #[test]
 #[ignore = "requires the external TIFF corpus; run with --ignored and WML2_TIFF_CORPUS"]
 fn external_old_style_jpeg_samples_decode_when_configured() {

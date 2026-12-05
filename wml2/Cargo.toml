@@ -190,8 +190,7 @@ path = "tests/highres_icc.rs"
 required-features = ["color-management"]
 
 [features]
-# Recommended build: all standard formats, EXIF support, embedded-format bridges,
-# and the LL&M JPEG IDCT implementation.
+# Recommended build: standard image formats, EXIF support, and the LL&M JPEG IDCT.
 default = [
     "bmp",
     "gif",
@@ -200,18 +199,7 @@ default = [
     "png",
     "tiff",
     "webp",
-    "mag",
-    "maki",
-    "pcd",
-    "pi",
-    "pic",
-    "vsp",
     "exif",
-    "bmp-jpeg",
-    "bmp-png",
-    "tiff-jpeg",
-    "ico-bmp",
-    "ico-png",
     "idct_llm",
     "c2pa",
 ]
@@ -247,12 +235,19 @@ q4 = []
 vsp = []
 
 
-# Embedded/bridged codec support for container formats that reuse other decoders.
-bmp-jpeg = ["bmp", "jpeg"]
-bmp-png = ["bmp", "png"]
-tiff-jpeg = ["tiff", "jpeg"]
-ico-bmp = ["ico", "bmp"]
-ico-png = ["ico", "png"]
+retro = [
+    "mag",
+    "maki",
+    "pcd",
+    "pi",
+    "pic",
+    "pic2",
+    "q4",
+    "vsp",
+    "tga",
+    "pcx",
+    "dds",
+]
 
 # JPEG IDCT implementation.
 # The recommended/default choice is `idct_llm`.
@@ -266,8 +261,7 @@ fdct_slower = []
 
 # Miscellaneous build toggles.
 multithread = ["avifenc_codec?/multithread"]
-SJIS = ["dep:encoding_rs"]
-noretoro = []
+sjis = ["dep:encoding_rs"]
 
 [dependencies]
 encoding_rs = { version = "0.8.35", optional = true }

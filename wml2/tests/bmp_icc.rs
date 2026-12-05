@@ -264,7 +264,7 @@ fn reused_image_does_not_keep_a_previous_bmp_profile() {
     assert_eq!(profile(&image, "ICC Profile"), None);
 }
 
-#[cfg(feature = "bmp-png")]
+#[cfg(all(feature = "bmp", feature = "png"))]
 #[test]
 fn embedded_png_profile_is_not_replaced_by_the_outer_bmp_profile() {
     let inner = include_bytes!("fixtures/review/gamma2-rgb.icc");

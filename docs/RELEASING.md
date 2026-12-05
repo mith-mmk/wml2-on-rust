@@ -16,7 +16,7 @@ these files. Write user-visible summaries for direct commits as well as PRs.
 3. Add a version link to both README histories. Run:
    `python -B -m unittest discover -s .github/scripts -p 'test_*.py'` and
    `python -B .github/scripts/release_notes.py`. Inspect `git log` and `git diff`
-   between the exact tags, including submodule pins. Main and feature branches
+   between the exact tags. Main and feature branches
    may contain unreleased work; never copy that into an older version's notes.
    Run `cargo publish -p wml2 --dry-run --locked` and inspect the actual package:
    it must contain a root `README.md`, and its normalized `Cargo.toml` must

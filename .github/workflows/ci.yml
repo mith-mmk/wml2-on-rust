@@ -85,7 +85,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          submodules: recursive
           persist-credentials: false
       - name: Probe existing tools and pin official Ubuntu fallback
         id: ffmpeg
@@ -116,14 +115,6 @@ jobs:
             ${{ runner.temp }}/.test-ffmpeg-debs/*.deb
             ${{ runner.temp }}/.test-ffmpeg-debs/package-info.json
           if-no-files-found: error
-      - name: Bootstrap AVIF oracles once per run
-        run: pwsh -File avif/scripts/bootstrap_oracles.ps1
-      # Data only, consumed by read-only tests in this run. Never by publication.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: avif-oracles
-          path: avif/test_data
-          if-no-files-found: error
 
   codec-smoke:
     needs: select
@@ -137,7 +128,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          submodules: recursive
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -162,7 +152,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          submodules: recursive
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -196,12 +185,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          submodules: recursive
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: avif-oracles
-          path: avif/test_data
       # Encoder tests themselves invoke FFmpeg. Keep that independent oracle,
       # reusing authenticated packages from this run instead of downloading them
       # independently in every feature/toolchain row.
@@ -249,7 +233,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          submodules: recursive
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -357,7 +340,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          submodules: recursive
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -412,7 +394,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          submodules: recursive
           persist-credentials: false
       - name: Install TIFF oracle dependencies
         run: |

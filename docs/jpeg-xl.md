@@ -9,12 +9,12 @@ the [animation contract](jpeg-xl-focused-animation.md), and
 below retain their original revision and environment; they are not new release
 verification or a promise of full JPEG XL conformance.
 
-The opt-in `jpeg-xl` feature uses **published `jxl =0.8.0`** for pixel decoding.
-Published 0.7.4 remains aliased only for bounded pre-allocation parsing and
-dimension inspection; see [focused integration](jpeg-xl-focused-integration.md).
-Defaults are unchanged; JPEG XL encoding is unavailable. Add `image-buffer-ex`
-for high-precision callback output. No C library, image-rs, CMS, SIMD or thread
-pool is pulled into the runtime by this feature.
+The opt-in `jpeg-xl` feature uses **published `jxl = 0.8.0`** directly for
+decoding (without `jxl 0.7.4` preflight; a minimal internal `BitReader` handles
+header/extra-channel prefix inspection). Defaults are unchanged; JPEG XL
+encoding is unavailable. Add `image-buffer-ex` for high-precision callback
+output. No C library, image-rs, CMS, SIMD or thread pool is pulled into the
+runtime by this feature.
 
 ```toml
 wml2 = { version = "0.0.44", features = ["jpeg-xl", "image-buffer-ex"] }
@@ -34,8 +34,8 @@ See the [open-issue reconciliation](issue-inventory-20261114.md) for released su
 
 - Bare `ff 0a` codestreams and containers with `jxlc` or ordered `jxlp` chunks.
   Every box, including trailing boxes, is length-checked before decoding.
-- Integer **8,9,10,12,16-bit** Gray/RGB, optionally one full-resolution straight
-  alpha channel, with independently supported8/9/10/12/16-bit integer depth.
+- Integer **8,9,10,12,16-bit** Gray/RGB, optionally one integer alpha channel
+  (straight, associated — unpremultiplied to straight RGBA via `AlphaMode::Unpremultiplied` — or subsampled with `dim_shift <= 3`), with independently supported 8/9/10/12/16-bit integer depth.
   Orientation is applied once by
   the decoder. RGB becomes RGBA with opaque alpha; GrayAlpha becomes RGBA.
 - The EX source is native Gray8/12/16 or Rgba8/12/16, packed, with12/16-bit
@@ -58,11 +58,13 @@ See the [open-issue reconciliation](issue-inventory-20261114.md) for released su
 
 Explicitly rejected: float sources/HDR PQ or HLG/tone-mapping requests,
 animation outside the separately documented bounded profile (no silent first-frame fallback),
-premultiplied or subsampled alpha, float or other alpha depths, multiple/other extra channels,
+float or unsupported alpha depths, `dim_shift > 3`, multiple/other extra channels,
 forbidden compressed control/nested boxes and unsupported depths.
 Supported embedded previews are [bounded and skipped](jpeg-xl-preview.md) while
-returning the main image. No preview extraction API or progressive-output mode is
-added; preview entropy is not validated by main-only decoding.
+returning the main image; `jpegxl::preview_from` and `preview_from_with_limits`
+extract the embedded preview frame (returning `Ok(None)` when absent, never
+substituting the main image). Progressive-output mode is not added; preview
+entropy is not validated by main-only decoding.
 Explicit Level5 and Level10 `jxll` boxes are accepted; dimensions, workspace and
 the supported sample profile remain independently bounded. This does not promise
 the entire Level10 profile. Native JPEG bitstream reconstruction is not implemented.
@@ -92,6 +94,9 @@ format, not before.
 | `JPEG XL Source Box <index> <hex-type>` | Exact outer auxiliary payload bytes, including unknown types and duplicate types with distinct indexes; a `brob` value includes its underlying type and compressed stream |
 | `JPEG XL Decoded Box <index> <hex-type>` | Bounded decompressed raw payload for a `brob` box, indexed by its underlying type; no recursive box parsing |
 | `JPEG XL Source Alpha Bit Depth` | Original integer alpha depth, present for mixed-depth input (`DataMap::UInt`); source colour depth remains separate |
+| `JPEG XL Source Alpha Associated` | `DataMap::Bool(true)` when the source alpha channel was associated (premultiplied) |
+| `JPEG XL Source Alpha Dim Shift` | Source alpha subsampling shift (`DataMap::UInt`), present when `dim_shift > 0` |
+| `JPEG XL Preview` | `DataMap::Bool(true)` on `ImageBuffer` returned by `preview_from` / `preview_from_with_limits` |
 | `JPEG XL Source Bit Depth` / `JPEG XL Output Bit Depth` | Coded colour depth / declared delivered sample depth |
 
 Gray replicated into RGBA gets a matching neutral-axis RGB profile for simple
@@ -213,25 +218,19 @@ once, including the ordinary RGBA8 path. Malformed/truncated container envelopes
 and pixel codestreams are rejected before initialization; opaque auxiliary payloads
 are retained without semantic validation. There is no partial-image success.
 
-Additional fixed profile caps:64MiB input,64KiB header prefix,16384 per image
-dimension,4Mi effective padded frame pixels,auxiliary metadata insertion before box index1025. The conservative
-workspace estimate includes input assembly,128bytes per maximum admitted internal
-frame pixel, cumulative retained-layer f32 planes,1MiB header workspace, bounded
-TOC permutation/ICC entropy work and ICC storage. All internal frame headers
-and TOCs are scanned before pixel decoding; the canvas quota does not cap layer
-dimensions. See [internal layers](jpeg-xl-layers.md). It is charged against `expanded_bytes`;
-limits can therefore reject an image even if its final canvas alone fits.
-This is **not a process-RSS or arbitrary decoder-internal allocation guarantee**.
-Dependency complexity limits remain enabled, and `sample_limit` bounds internal
-frames as well as the canvas. Caller `unlimited()` does not disable fixed caps.
+Additional fixed profile caps: 64 MiB input (`MAX_INPUT`), 64 KiB header prefix
+(`MAX_HEADER`), 4 Mi preview pixels (`MAX_PREVIEW_PIXELS`), and auxiliary metadata
+insertion before box index 1025. Main-image pixel counts are governed by
+`DecodeLimits.pixels` (there is no hardcoded 4 Mi main-pixel cap). The
+conservative workspace estimate includes input assembly, 128 bytes per main
+pixel, 1 MiB header workspace, and retained metadata/ICC storage. `sample_limit`
+on `jxl 0.8.0` is derived from `DecodeLimits.expanded_bytes` so internal layers
+larger than the output canvas remain decodable while staying bounded. Caller
+`unlimited()` does not disable fixed caps.
 
-For embedded ICC, a pinned0.7.4 preamble probe checks coded and advertised
-expanded profile sizes before the main decoder's ICC allocation, allows for two
-retained profiles and temporary copies, and reserves8MiB for entropy/LZ77 work.
-A conservative16KiB metadata allowance for generated profiles/keys is required
-before parsing or generating profiles. The complete retained metadata is checked
-again before callback initialization. The dependency's public low-level APIs
-used by this probe must be reviewed when upgrading `jxl`.
+For embedded ICC, `Event::BasicInfo` and `embedded_color_profile()` validate the
+profile envelope and check `metadata_bytes` (including a 16 KiB allowance and 2x
+retained profile budget) before pixel decoding and callback initialization.
 
 ## Historical still-image verification
 

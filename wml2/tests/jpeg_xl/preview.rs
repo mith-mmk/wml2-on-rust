@@ -218,3 +218,62 @@ fn skipped_preview_entropy_is_opaque_and_abort_does_not_publish_preview_or_metad
         assert_eq!(p.events, ["init", "end"]);
     }
 }
+#[test]
+fn preview_from_extracts_embedded_preview_and_returns_none_without_preview() {
+    assert!(wml2::jpegxl::preview_from(RGBA8).unwrap().is_none());
+    for case in CASES {
+        let preview = wml2::jpegxl::preview_from(case.input).unwrap().unwrap();
+        assert!(preview.width > 0 && preview.height > 0);
+        assert_eq!(
+            preview.buffer.as_ref().unwrap().len(),
+            preview.width * preview.height * 4
+        );
+        let meta = preview.metadata.as_ref().unwrap();
+        assert!(matches!(
+            meta.get("JPEG XL Preview"),
+            Some(DataMap::Bool(true))
+        ));
+        assert!(meta.contains_key("ICC Profile"));
+    }
+    let larger = &CASES[4]; // 32x32 preview, 2x3 main
+    let preview = wml2::jpegxl::preview_from_with_limits(
+        larger.input,
+        DecodeLimits {
+            pixels: 32 * 32,
+            frames: 1,
+            animation_bytes: 32 * 32 * 4,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!((preview.width, preview.height), (32, 32));
+    for limits in [
+        DecodeLimits {
+            pixels: 32 * 32 - 1,
+            ..Default::default()
+        },
+        DecodeLimits {
+            frames: 0,
+            ..Default::default()
+        },
+        DecodeLimits {
+            animation_bytes: 32 * 32 * 4 - 1,
+            ..Default::default()
+        },
+        DecodeLimits {
+            input_bytes: larger.input.len() - 1,
+            ..Default::default()
+        },
+        DecodeLimits {
+            expanded_bytes: 1_040_000,
+            ..Default::default()
+        },
+    ] {
+        assert!(wml2::jpegxl::preview_from_with_limits(larger.input, limits).is_err());
+    }
+    let truncated = &CASES[0].input[..CASES[0].preview_start + 3];
+    assert!(wml2::jpegxl::preview_from(truncated).is_err());
+    let oversized = include_bytes!("../fixtures/review/jxl-preview-oversized-header.jxl");
+    assert!(wml2::jpegxl::preview_from_with_limits(oversized, DecodeLimits::unlimited()).is_err());
+}

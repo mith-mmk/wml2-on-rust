@@ -195,9 +195,7 @@ fn alpha_limits_admit_the_common_sixteen_bit_canvas_before_any_callbacks() {
 #[test]
 fn associated_subsampled_float_and_extra_planes_remain_explicit_refusals() {
     for input in [
-        include_bytes!("../fixtures/review/jxl-alpha-refused-associated.jxl").as_slice(),
-        include_bytes!("../fixtures/review/jxl-alpha-refused-subsampled.jxl"),
-        include_bytes!("../fixtures/review/jxl-alpha-refused-float-alpha.jxl"),
+        include_bytes!("../fixtures/review/jxl-alpha-refused-float-alpha.jxl").as_slice(),
         include_bytes!("../fixtures/review/jxl-alpha-refused-depth.jxl"),
         include_bytes!("../fixtures/review/jxl-alpha-refused-spot.jxl"),
         include_bytes!("../fixtures/review/jxl-alpha-refused-multiple.jxl"),
@@ -208,8 +206,7 @@ fn associated_subsampled_float_and_extra_planes_remain_explicit_refusals() {
             let mut p = Probe::default();
             let e = probe(input, &mut p, limits, false).unwrap_err();
             assert!(
-                e.to_string()
-                    .contains("at most one full-resolution straight integer"),
+                e.to_string().contains("at most one integer alpha channel"),
                 "{e}"
             );
             assert!(p.events.is_empty());
@@ -218,6 +215,46 @@ fn associated_subsampled_float_and_extra_planes_remain_explicit_refusals() {
         assert!(image_from_ex(input, PixelFormatEx::Rgba16, PrecisionConversion::Exact).is_err());
         #[cfg(feature = "color-management")]
         assert!(wml2::jpegxl::image_from_srgb(input).is_err());
+    }
+}
+#[test]
+fn associated_and_subsampled_alpha_decode_to_straight_rgba() {
+    let assoc = include_bytes!("../fixtures/review/jxl-alpha-refused-associated.jxl");
+    let img = image_from(assoc).unwrap();
+    assert!(img.width > 0 && img.height > 0);
+    assert_eq!(img.buffer.as_ref().unwrap().len(), img.width * img.height * 4);
+    assert!(matches!(
+        img.metadata.as_ref().unwrap().get("JPEG XL Source Alpha Associated"),
+        Some(DataMap::Bool(true))
+    ));
+    #[cfg(feature = "image-buffer-ex")]
+    {
+        let ex = image_from_ex(assoc, PixelFormatEx::Rgba16, PrecisionConversion::Exact).unwrap();
+        assert_eq!((ex.width(), ex.height()), (img.width, img.height));
+    }
+    #[cfg(feature = "color-management")]
+    {
+        let srgb = wml2::jpegxl::image_from_srgb(assoc).unwrap();
+        assert_eq!((srgb.width, srgb.height), (img.width, img.height));
+    }
+
+    let sub = include_bytes!("../fixtures/review/jxl-alpha-refused-subsampled.jxl");
+    let img = image_from(sub).unwrap();
+    assert!(img.width > 0 && img.height > 0);
+    assert_eq!(img.buffer.as_ref().unwrap().len(), img.width * img.height * 4);
+    assert!(matches!(
+        img.metadata.as_ref().unwrap().get("JPEG XL Source Alpha Dim Shift"),
+        Some(DataMap::UInt(v)) if *v > 0
+    ));
+    #[cfg(feature = "image-buffer-ex")]
+    {
+        let ex = image_from_ex(sub, PixelFormatEx::Rgba16, PrecisionConversion::Exact).unwrap();
+        assert_eq!((ex.width(), ex.height()), (img.width, img.height));
+    }
+    #[cfg(feature = "color-management")]
+    {
+        let srgb = wml2::jpegxl::image_from_srgb(sub).unwrap();
+        assert_eq!((srgb.width, srgb.height), (img.width, img.height));
     }
 }
 #[cfg(feature = "image-buffer-ex")]

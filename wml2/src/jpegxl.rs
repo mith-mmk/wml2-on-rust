@@ -328,6 +328,8 @@ struct Header {
     height: usize,
     bits: u8,
     alpha_bits: Option<u8>,
+    alpha_associated: bool,
+    alpha_dim_shift: u32,
     native_bits: u8,
     orientation: u8,
     gray: bool,
@@ -432,13 +434,13 @@ impl Header {
             || info
                 .extra_channels
                 .iter()
-                .any(|c| c.ec_type != jxl_codec::api::ExtraChannel::Alpha || c.alpha_associated)
+                .any(|c| c.ec_type != jxl_codec::api::ExtraChannel::Alpha)
             || extra_alpha.as_ref().is_some_and(|a| {
-                a.floating_point || a.dim_shift != 0 || !matches!(a.bits, 8 | 9 | 10 | 12 | 16)
+                a.floating_point || a.dim_shift > 3 || !matches!(a.bits, 8 | 9 | 10 | 12 | 16)
             })
         {
             return Err(unsupported(
-                "JPEG XL requires at most one full-resolution straight integer alpha channel with 8/9/10/12/16-bit depth",
+                "JPEG XL requires at most one integer alpha channel with 8/9/10/12/16-bit depth",
             ));
         }
         let alpha_bits = if info.extra_channels.is_empty() {
@@ -446,6 +448,11 @@ impl Header {
         } else {
             Some(extra_alpha.map_or(bits as u8, |a| a.bits))
         };
+        let alpha_associated = info
+            .extra_channels
+            .first()
+            .is_some_and(|c| c.alpha_associated);
+        let alpha_dim_shift = extra_alpha.map_or(0, |a| a.dim_shift);
         // One output format cannot express independent channel depths. Normalize
         // mixed integer channels to 16 bits before EX storage/CMS/legacy rounding.
         let native_bits =
@@ -499,6 +506,8 @@ impl Header {
             height,
             bits: bits as u8,
             alpha_bits,
+            alpha_associated,
+            alpha_dim_shift,
             native_bits,
             orientation: info.orientation as u8,
             gray: is_gray_profile && info.extra_channels.is_empty(),
@@ -654,6 +663,261 @@ fn cancelled_image(
     Ok(image)
 }
 
+/// Extract and decode the embedded preview image from a JPEG XL input, if present.
+///
+/// Returns `Ok(None)` when the codestream has no embedded preview (never falls
+/// back to returning the main image).
+pub fn preview_from(input: &[u8]) -> Result<Option<crate::draw::ImageBuffer>, Error> {
+    preview_from_with_limits(input, DecodeLimits::default())
+}
+
+/// Extract and decode the embedded preview image with explicit decode limits.
+pub fn preview_from_with_limits(
+    input: &[u8],
+    limits: DecodeLimits,
+) -> Result<Option<crate::draw::ImageBuffer>, Error> {
+    limits::check(
+        input.len(),
+        limits.input_bytes.min(MAX_INPUT),
+        "JPEG XL input",
+    )?;
+    limits::check(
+        mul(input.len(), 3)?,
+        limits.expanded_bytes,
+        "JPEG XL input assembly workspace",
+    )?;
+    let mut unpacked = unpack(input, limits)?;
+    limits::check(
+        add(1024 * 1024, mul(unpacked.metadata_bytes, 2)?)?,
+        limits.expanded_bytes,
+        "JPEG XL header workspace",
+    )?;
+    let prefix =
+        dimensions::prefix(&unpacked.codestream[..unpacked.codestream.len().min(MAX_HEADER)])
+            .map_err(prefix_error)?;
+    let extra_alpha = dimensions::first_extra_channel(
+        &unpacked.codestream[..unpacked.codestream.len().min(MAX_HEADER)],
+    )
+    .map_err(prefix_error)?;
+    let mut options = JxlDecoderOptions::default();
+    options.sample_limit = sample_limit_for_limits(limits);
+    options.adjust_orientation = true;
+    options.alpha_mode = AlphaMode::Unpremultiplied;
+    options.max_profile_level = ProfileLevel::Main5;
+    options.skip_preview = false;
+    options.high_precision = true;
+    options.render_spot_colors = false;
+    let mut stream = unpacked.codestream.as_slice();
+    let mut decoder = JxlDecoder::new(options);
+    decoder.close_input();
+    expect_event(
+        decoder
+            .process(&mut stream, None, None)
+            .map_err(codec_error)?,
+        Event::BasicInfo,
+    )?;
+    let source_header_bytes = unpacked.codestream.len().saturating_sub(stream.len());
+    let info = decoder
+        .basic_info()
+        .ok_or_else(|| invalid("missing JPEG XL basic info"))?
+        .clone();
+    let Some((raw_pw, raw_ph)) = info.preview_size else {
+        return Ok(None);
+    };
+    let (pw, ph) = if info.orientation.is_transposing() {
+        (raw_ph, raw_pw)
+    } else {
+        (raw_pw, raw_ph)
+    };
+    if pw == 0 || ph == 0 {
+        return Err(invalid("JPEG XL preview dimensions must be non-zero"));
+    }
+    let bits = match info.bit_depth {
+        JxlBitDepth::Int { bits_per_sample } if matches!(bits_per_sample, 8 | 9 | 10 | 12 | 16) => {
+            bits_per_sample
+        }
+        _ => {
+            return Err(unsupported(
+                "JPEG XL supports integer8/9/10/12/16-bit sources only",
+            ));
+        }
+    };
+    if info.extra_channels.len() > 1
+        || info
+            .extra_channels
+            .iter()
+            .any(|c| c.ec_type != jxl_codec::api::ExtraChannel::Alpha)
+        || extra_alpha.as_ref().is_some_and(|a| {
+            a.floating_point || a.dim_shift > 3 || !matches!(a.bits, 8 | 9 | 10 | 12 | 16)
+        })
+    {
+        return Err(unsupported(
+            "JPEG XL requires at most one integer alpha channel with 8/9/10/12/16-bit depth",
+        ));
+    }
+    let alpha_bits = if info.extra_channels.is_empty() {
+        None
+    } else {
+        Some(extra_alpha.map_or(bits as u8, |a| a.bits))
+    };
+    let native_bits = if matches!(bits, 9 | 10) || alpha_bits.is_some_and(|b| u32::from(b) != bits)
+    {
+        16
+    } else {
+        bits as u8
+    };
+    let embedded_profile = decoder
+        .embedded_color_profile()
+        .ok_or_else(|| invalid("missing JPEG XL source profile"))?
+        .clone();
+    let (_, color_channels) = validate_color_profile(&embedded_profile, &info.tone_mapping)?;
+    let pixels = mul(pw, ph)?;
+    limits::check(pixels, limits.pixels, "JPEG XL preview pixels")?;
+    limits::check(pixels, MAX_PREVIEW_PIXELS, "JPEG XL preview pixels")?;
+    limits::check(1, limits.frames, "JPEG XL preview frame")?;
+    limits::check(
+        mul(pixels, if native_bits == 8 { 4 } else { 8 })?,
+        limits.animation_bytes,
+        "JPEG XL preview canvas",
+    )?;
+    let meta = add(
+        add(unpacked.metadata_bytes, source_header_bytes)?,
+        16 * 1024,
+    )?;
+    limits::check(meta, limits.metadata_bytes, "JPEG XL preview metadata")?;
+    if let JxlColorProfile::Icc(icc) = &embedded_profile {
+        let remaining = limits.metadata_bytes.saturating_sub(meta);
+        limits::check(
+            mul(icc.len(), 2)?,
+            remaining,
+            "JPEG XL retained ICC profiles",
+        )?;
+    }
+    let header_workspace = add(1024 * 1024, mul(unpacked.metadata_bytes, 2)?)?;
+    let workspace = add(
+        add(header_workspace, mul(unpacked.codestream.len(), 2)?)?,
+        mul(pixels, 128)?,
+    )?;
+    limits::check(
+        workspace,
+        limits.expanded_bytes,
+        "JPEG XL preview workspace",
+    )?;
+    let format = JxlPixelFormat {
+        color_type: JxlColorType::Rgba,
+        color_data_format: Some(if native_bits == 8 {
+            JxlDataFormat::U8 { bit_depth: 8 }
+        } else {
+            JxlDataFormat::U16 {
+                endianness: Endianness::LittleEndian,
+                bit_depth: native_bits,
+            }
+        }),
+        extra_channel_format: vec![None; info.extra_channels.len()],
+    };
+    decoder.set_pixel_format(format).map_err(codec_error)?;
+    unpacked.metadata.push(profile_metadata(
+        "JPEG XL Source ICC Profile",
+        &embedded_profile,
+        color_channels,
+    )?);
+    let mut output_profile = decoder
+        .output_color_profile()
+        .ok_or_else(|| invalid("missing JPEG XL output profile"))?
+        .clone();
+    if output_profile.channels() == 1 {
+        output_profile = match output_profile {
+            JxlColorProfile::Simple(JxlColorEncoding::GrayscaleColorSpace {
+                white_point,
+                transfer_function,
+                rendering_intent,
+            }) => JxlColorProfile::Simple(JxlColorEncoding::RgbColorSpace {
+                white_point,
+                transfer_function,
+                rendering_intent,
+                primaries: JxlPrimaries::SRGB,
+            }),
+            _ => {
+                return Err(unsupported(
+                    "JPEG XL Gray ICC expansion to RGBA requires an explicit CMS",
+                ));
+            }
+        };
+    }
+    unpacked
+        .metadata
+        .push(profile_metadata("ICC Profile", &output_profile, 3)?);
+    for (key, value) in [("output_width", pw as u32), ("output_height", ph as u32)] {
+        unpacked
+            .metadata
+            .push((key.into(), DataMap::UInt(value.into())));
+    }
+    unpacked
+        .metadata
+        .push(("JPEG XL Preview".into(), DataMap::Bool(true)));
+    unpacked.metadata.push((
+        "JPEG XL Source Orientation".into(),
+        DataMap::UInt((info.orientation as u8).into()),
+    ));
+    unpacked
+        .metadata
+        .push(("Format".into(), DataMap::Ascii("JPEG XL".into())));
+    expect_event(
+        decoder
+            .process(&mut stream, None, None)
+            .map_err(codec_error)?,
+        Event::FrameHeader,
+    )?;
+    let row = mul(pw, mul(4, if native_bits == 8 { 1 } else { 2 })?)?;
+    let bytes = mul(row, ph)?;
+    let mut aligned: Vec<u16> = Vec::new();
+    aligned.try_reserve_exact(bytes.div_ceil(2))?;
+    aligned.resize(bytes.div_ceil(2), 0);
+    // SAFETY: u16 has no invalid bit patterns; aligned covers `bytes` bytes.
+    let out = unsafe { std::slice::from_raw_parts_mut(aligned.as_mut_ptr().cast::<u8>(), bytes) };
+    let mut buffers = [JxlOutputBuffer::new(out, ph, row)];
+    let event = decoder
+        .process(&mut stream, Some(&mut buffers), None)
+        .map_err(codec_error)?;
+    match event {
+        Event::FrameComplete { .. } => {}
+        Event::NeedMoreInput { .. } => {
+            return Err(error(ImgErrorKind::UnexpectedEof, "truncated JPEG XL"));
+        }
+        _ => return Err(invalid("unexpected JPEG XL decoder event")),
+    }
+    let rgba8 = if native_bits == 8 {
+        out.to_vec()
+    } else {
+        let max = (1u32 << native_bits) - 1;
+        let mut v = Vec::new();
+        v.try_reserve_exact(out.len() / 2)?;
+        for word in out.chunks_exact(2) {
+            let s = u32::from(u16::from_le_bytes([word[0], word[1]]));
+            v.push(((s * 255 + max / 2) / max) as u8);
+        }
+        v
+    };
+    use crate::draw::DrawCallback;
+    let _ = prefix;
+    let mut image = crate::draw::ImageBuffer::new();
+    image.init(
+        pw,
+        ph,
+        Some(InitOptions {
+            loop_count: 0,
+            background: None,
+            animation: false,
+        }),
+    )?;
+    image.draw(0, 0, pw, ph, &rgba8, None)?;
+    for (key, value) in unpacked.metadata {
+        image.set_metadata(&key, value)?;
+    }
+    image.terminate(None)?;
+    Ok(Some(image))
+}
+
 fn decode<B: BinaryReader, const MANAGED: bool, const CANCELLABLE: bool>(
     reader: &mut B,
     option: &mut DecodeOptions,
@@ -730,7 +994,7 @@ fn decode<B: BinaryReader, const MANAGED: bool, const CANCELLABLE: bool>(
     let mut options = JxlDecoderOptions::default();
     options.sample_limit = sample_limit_for_limits(limits);
     options.adjust_orientation = true;
-    options.alpha_mode = AlphaMode::AsIs;
+    options.alpha_mode = AlphaMode::Unpremultiplied;
     options.max_profile_level = ProfileLevel::Main5;
     options.skip_preview = true; // Explicit: return the main image, never preview pixels.
     options.high_precision = true;
@@ -901,6 +1165,18 @@ fn decode<B: BinaryReader, const MANAGED: bool, const CANCELLABLE: bool>(
         input.metadata.push((
             "JPEG XL Source Alpha Bit Depth".into(),
             DataMap::UInt(alpha_bits.into()),
+        ));
+    }
+    if h.alpha_associated {
+        input.metadata.push((
+            "JPEG XL Source Alpha Associated".into(),
+            DataMap::Bool(true),
+        ));
+    }
+    if h.alpha_dim_shift > 0 {
+        input.metadata.push((
+            "JPEG XL Source Alpha Dim Shift".into(),
+            DataMap::UInt(h.alpha_dim_shift.into()),
         ));
     }
     input.metadata.push((
@@ -1224,8 +1500,8 @@ mod tests {
         );
         let mut wrong = info.clone();
         wrong.extra_channels.push(JxlExtraChannel {
-            ec_type: jxl_codec::api::ExtraChannel::Alpha,
-            alpha_associated: true,
+            ec_type: jxl_codec::api::ExtraChannel::Depth,
+            alpha_associated: false,
         });
         assert!(
             Header::from_basic_info(

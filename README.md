@@ -68,15 +68,15 @@ $ cargo run -p wml2-test --example converter -- <inputfiles...> -o <output_dir> 
 | Q4 | x | O | `q4`: Q4/XLD4 raster decoding with corrected repeat-color runs |
 | WEBP    | O   | O   | pure Rust still/animated decoder and still/animated encoder; lossless/lossy output                                  |
 | AVIF    | O   | O   | decoder: `avif`; encoder: `avifenc` (`avifenc-rust`)                                                               |
-| JPEG XL | x | O | optional `jpeg-xl`; bounded integer8/9/10/12/16-bit still decode and original-profile RGB8/16 animation, native EX output; [profile and limits](docs/jpeg-xl.md) |
+| JPEG XL | x | O | optional `jpeg-xl` (`jxl 0.8.0`); integer 8/9/10/12/16-bit still decode (straight/associated/subsampled alpha, `DecodeLimits`-governed pixels), embedded `preview_from`, and bounded RGB/Gray8/16 animation, native EX output; [profile and limits](docs/jpeg-xl.md) |
 | JPEG2000 | x | O | opt-in `jpeg2000`; 1–8bit Gray/RGB/alpha, 5/3+9/7 and HTJ2K J2K/JP2 [profile and validation](docs/jpeg2000.md) |
 | PSD     | x   | O   | optional, non-default `psd` feature; Pure Rust PSD v1 merged-image and basic raster-layer decoding                 |
-| MAG     | x   | O   | Japanese legacy image format, disabled by `noretoro`                                                                |
-| MAKI    | x   | O   | Japanese legacy image format, disabled by `noretoro`                                                                |
-| PI      | x   | O   | Japanese legacy image format, disabled by `noretoro`                                                                |
-| PIC     | x   | O   | Japanese legacy image format, disabled by `noretoro`                                                                |
-| VSP/DAT | x   | O   | Japanese legacy image format/container, disabled by `noretoro`                                                      |
-| PCD     | x   | O   | Photo CD base4 decode, disabled by `noretoro`                                                                       |
+| MAG     | x   | O   | Japanese legacy image format, opt-in via `retro` (or `mag`)                                                        |
+| MAKI    | x   | O   | Japanese legacy image format, opt-in via `retro` (or `maki`)                                                       |
+| PI      | x   | O   | Japanese legacy image format, opt-in via `retro` (or `pi`)                                                         |
+| PIC     | x   | O   | Japanese legacy image format, opt-in via `retro` (or `pic`)                                                        |
+| VSP/DAT | x   | O   | Japanese legacy image format/container, opt-in via `retro` (or `vsp`)                                              |
+| PCD     | x   | O   | Photo CD base4 decode, opt-in via `retro` (or `pcd`)                                                               |
 
 Retro decoder pixel compatibility follows ImageMagick where practical. A
 single-plane 1-bit PCX uses binary black/white output (bit 0 is white and bit 1
@@ -234,7 +234,7 @@ YUV, F32, and ten-bit frames are rejected.
 
 ## Features
 
-- `default`: enables the standard decoders/encoders, EXIF/C2PA support, embedded-format bridges, and `idct_llm`; optional codecs such as `psd`, `jpeg2000`, `jpeg-xl`, `avif` and `avifenc` are not enabled
+- `default`: enables the standard decoders/encoders, EXIF/C2PA support, and `idct_llm`; optional codecs such as `psd`, `jpeg2000`, `jpeg-xl`, `avif`, `avifenc`, and `retro` codecs are not enabled
 - format features: `bmp`, `gif`, `ico`, `jpeg`, `png`, `tiff`, `tga`, `pcx`, `dds`, `pic2`, `q4`, `webp`, `psd`, `jpeg2000`, `jpeg-xl`, `avif`, `avifenc`, `mag`, `maki`, `pcd`, `pi`, `pic`, `vsp`
 - `psd`: enables Pure Rust PSD v1 decoding for 8/16-bit RGB, Grayscale, and CMYK plus 8-bit Indexed images; Raw, PackBits RLE, ZIP, and ZIP prediction are supported for both merged-image and layer-channel data
 - `avif`: enables AVIF decoding through `avif-rust`; `avifenc`: additionally enables AVIF encoding through the published `avifenc-rust 0.1.2` crate
@@ -242,12 +242,11 @@ YUV, F32, and ten-bit frames are rejected.
 - `image-buffer-ex`: default-off checked byte-based Gray/RGBA 8/12/16-bit callback storage, independent of `high-bit-depth`
 - `color-management`: depends on `high-bit-depth` and adds explicit Gray/RGB ICC transforms through `icc-profile`
 - metadata feature: `exif`
-- embedded-format bridge features: `bmp-jpeg`, `bmp-png`, `tiff-jpeg`, `ico-bmp`, `ico-png`
 - JPEG IDCT features: choose exactly one of `idct_llm` (default), `idct_aan`, or `idct_slower`
 - JPEG encoder toggle: `fdct_slower`
-- miscellaneous toggles: `multithread`, `SJIS`, `noretoro`
+- miscellaneous toggles: `multithread`, `sjis`, `retro`
 - `multithread`: enables the existing JPEG threading path and, when combined with `avifenc`, opts into `avifenc-rust`'s native parallel keyframe search; it is not enabled by default, which keeps the default/WASM build single-threaded
-- `noretoro`: disables the gated retro codecs: `MAG`, `MAKI`, `PCD`, `PI`, `PIC`, `VSP/DAT`, `TGA`, `PCX`, `DDS`, `PIC2`, and `Q4`
+- `retro`: opt-in umbrella feature enabling the legacy retro codecs (`mag`, `maki`, `pcd`, `pi`, `pic`, `vsp`, `tga`, `pcx`, `dds`, `pic2`, `q4`); disabled by default
 - `c2pa`: enables parsing of C2PA manifest stores in PNG and JPEG metadata
 
 ## JPEG2000 decoding
@@ -280,19 +279,20 @@ reduction profiles are deferred.
 
 ## JPEG XL decoding
 
-Enable `jpeg-xl` for bounded integer still images and RGB8/16 animation.
-WML2 0.0.43 extends the original-profile animation base with XYB RGB8/16
-and SDR Gray/Gray+alpha8/16, with optional matching straight alpha.
-Pixel decoding uses published `jxl =0.8.0`; `jxl =0.7.4` is retained only for
-bounded preflight parsing. Add `image-buffer-ex` for native-precision output
-or `color-management` for explicit sRGB conversion.
+Enable `jpeg-xl` for integer still images and bounded RGB8/16 & Gray8/16 animation.
+Decoding uses published `jxl = 0.8.0` directly (without `jxl 0.7.4` preflight).
+Still images support straight, associated (unpremultiplied to straight RGBA), and
+subsampled (`dim_shift <= 3`) integer alpha, and `jpegxl::preview_from` /
+`preview_from_with_limits` extract an embedded preview frame when present.
+Main-image pixel counts are governed by `DecodeLimits` (no hardcoded 4M-pixel cap).
+Add `image-buffer-ex` for native-precision output or `color-management` for
+explicit sRGB conversion.
 
 Common callbacks and `ImageBufferEx` expose complete coalesced animation frames.
 Their clock requires exact integer-millisecond waits; the native RGBA16 API
 preserves rational ticks. Arbitrary Gray reconstruction ICC expansion,
-animation previews/timecodes, HDR,
-associated/subsampled alpha, general extra channels and JPEG XL encoding are
-not supported. Resource caps still apply, including to large images.
+animation previews/timecodes, HDR, general extra channels, and JPEG XL encoding
+are not supported. Resource caps still apply, including to large images.
 See the [current JPEG XL guide](docs/jpeg-xl.md),
 [animation contract](docs/jpeg-xl-focused-animation.md) and
 [0.0.43 release notes](docs/releases/0.0.43.md).
@@ -350,7 +350,7 @@ wml2 = "0.0.48"
 
 ```toml
 [dependencies]
-wml2 = { version = "0.0.48", features = ["noretoro"] }
+wml2 = { version = "0.0.48", features = ["retro"] }
 ```
 
 ```toml

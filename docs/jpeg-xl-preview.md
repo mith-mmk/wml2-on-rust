@@ -5,7 +5,9 @@ still codestreams with an embedded preview. Preview presence alone is no longer
 an error. No preview image is substituted for the main image, no preview callback
 is published, and preview is not treated as animation or an additional output
 frame. Output precision, alpha, ICC and orientation contracts remain unchanged.
-`jxl =0.7.4` stays pinned; no dependency, public image API or metadata key is added.
+`jxl = 0.8.0` is used directly (no `jxl 0.7.4` dependency). Separate preview
+extraction is available via `wml2::jpegxl::preview_from` and
+`wml2::jpegxl::preview_from_with_limits` (returning `Ok(None)` when absent).
 
 ## What is supported
 
@@ -82,12 +84,15 @@ explicit rather than claiming full-file pixel validation.
 
 ## Preview extraction and cancellation
 
-Preview retrieval is deferred. The pinned codec can expose preview decoding when
-skipping is disabled; this document does not claim that all upstream preview
-extraction is unavailable. WML2's current APIs describe a main-image result, so a
-separate extraction API needs a separate dimensions/layout/colour/alpha/limit and
-failure contract. Returning its first frame through a main-image API would be
-incorrect. No such API is necessary for this main-reading fix.
+Preview extraction is available through `wml2::jpegxl::preview_from(input)` and
+`wml2::jpegxl::preview_from_with_limits(input, limits)`:
+
+- Returns `Ok(None)` when the codestream has no embedded preview (never silently
+  substitutes the main image).
+- Returns `Ok(Some(ImageBuffer))` with oriented preview RGBA8 pixels, `"JPEG XL Preview" => Bool(true)`,
+  and `ICC Profile` metadata, stopping immediately after the preview frame without decoding the main image.
+- Enforces `DecodeLimits` (`input_bytes`, `pixels`, `MAX_PREVIEW_PIXELS`, `frames`,
+  `animation_bytes`, `metadata_bytes`, `expanded_bytes`).
 
 PR #32's cancellation API is not copied into this main-based branch. Its existing
 safe-point contract was verified on an isolated combination: preview preflight,

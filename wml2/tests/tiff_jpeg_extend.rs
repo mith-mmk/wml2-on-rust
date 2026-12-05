@@ -1,4 +1,4 @@
-#![cfg(feature = "tiff-jpeg")]
+#![cfg(all(feature = "tiff", feature = "jpeg"))]
 
 use wml2::draw::{image_from_with_limits, image_load};
 use wml2::limits::DecodeLimits;

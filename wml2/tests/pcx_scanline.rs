@@ -1,4 +1,4 @@
-#![cfg(all(feature = "pcx", not(feature = "noretoro")))]
+#![cfg(feature = "pcx")]
 use wml2::draw::image_load;
 
 #[test]

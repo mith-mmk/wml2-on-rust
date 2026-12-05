@@ -247,7 +247,7 @@ jobs:
         run: cargo test -p wml2 --test tiff_extend --test tiff_review_regressions --no-default-features --features tiff,high-bit-depth
       - name: TIFF interoperability fixtures
         if: needs.select.outputs.tiff == 'true'
-        run: cargo test -p wml2 --test tiff_interop --test tiff_ycbcr --test tiff_jpeg_extend --no-default-features --features tiff-jpeg,idct_llm
+        run: cargo test -p wml2 --test tiff_interop --test tiff_ycbcr --test tiff_jpeg_extend --no-default-features --features tiff,jpeg,idct_llm
       - name: AVIF ICC reconstruction and selected alpha regressions
         if: needs.select.outputs.avif == 'true'
         run: cargo test -p wml2 --locked --no-default-features --features avif,image-buffer-ex,color-management --lib --test avif_color_boundary
@@ -265,7 +265,7 @@ jobs:
         run: cargo test -p wml2 --target i686-pc-windows-msvc --test tiff_extend --test tiff_review_regressions --no-default-features --features tiff,high-bit-depth
       - name: TIFF 32-bit interoperability fixtures
         if: runner.os == 'Windows' && needs.select.outputs.tiff == 'true'
-        run: cargo test -p wml2 --target i686-pc-windows-msvc --test tiff_interop --test tiff_ycbcr --test tiff_jpeg_extend --no-default-features --features tiff-jpeg,idct_llm
+        run: cargo test -p wml2 --target i686-pc-windows-msvc --test tiff_interop --test tiff_ycbcr --test tiff_jpeg_extend --no-default-features --features tiff,jpeg,idct_llm
   jpeg-xl-platform:
     needs: select
     if: needs.select.outputs.jpegxl == 'true'
@@ -347,7 +347,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      - run: cargo check -p wml2 --locked --lib --target ${{ matrix.target }} --features high-bit-depth,color-management,avifenc,image-buffer-ex,psd,tiff-jpeg,idct_llm,jpeg2000,jpeg-xl
+      - run: cargo check -p wml2 --locked --lib --target ${{ matrix.target }} --features high-bit-depth,color-management,avifenc,image-buffer-ex,psd,idct_llm,jpeg2000,jpeg-xl
       - uses: actions/setup-node@v4
         if: matrix.target == 'wasm32-unknown-unknown'
         with:
@@ -432,7 +432,7 @@ jobs:
             --manifest wml2/tests/fixtures/tiff_interop/manifest.json
           echo "WML2_TIFF_CORPUS=$GITHUB_WORKSPACE/$corpus" >> "$GITHUB_ENV"
       - name: Run pinned external TIFF interoperability tests
-        run: cargo test -p wml2 --locked --test tiff_interop --no-default-features --features tiff-jpeg,idct_llm,image-buffer-ex -- --ignored
+        run: cargo test -p wml2 --locked --test tiff_interop --no-default-features --features tiff,jpeg,idct_llm,image-buffer-ex -- --ignored
       - name: Build sample converter and metadata tools
         run: cargo build -p wml2-test --locked --release --example converter --example metadata --example to_png
       - name: Verify bounded legacy TIFF layouts against Pillow

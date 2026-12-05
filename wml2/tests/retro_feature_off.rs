@@ -1,12 +1,6 @@
-#[cfg(all(
-    feature = "tga",
-    feature = "pcx",
-    feature = "dds",
-    feature = "pic2",
-    feature = "noretoro"
-))]
+#[cfg(not(any(feature = "tga", feature = "pcx", feature = "dds", feature = "pic2")))]
 #[test]
-fn noretoro_excludes_new_retro_formats() {
+fn disabled_retro_features_exclude_new_retro_formats() {
     use wml2::util::{ImageFormat, format_check};
 
     let mut tga = [0u8; 18];
@@ -43,9 +37,9 @@ fn noretoro_excludes_new_retro_formats() {
     }
 }
 
-#[cfg(all(feature = "q4", feature = "noretoro"))]
+#[cfg(not(feature = "q4"))]
 #[test]
-fn noretoro_excludes_q4() {
+fn disabled_q4_feature_excludes_q4() {
     use wml2::util::{ImageFormat, format_check};
 
     let mut header = [0u8; 22];

@@ -299,7 +299,7 @@ fn decode_png_payload(
     entry: &IcoEntry,
     selected_index: usize,
 ) -> Result<Option<ImgWarnings>, Error> {
-    #[cfg(feature = "ico-png")]
+    #[cfg(all(feature = "ico", feature = "png"))]
     {
         let mut image = ImageBuffer::new();
         let mut part_option = DecodeOptions {
@@ -311,7 +311,7 @@ fn decode_png_payload(
         emit_image(&image, option, header, entry, selected_index, "PNG")?;
         Ok(warnings)
     }
-    #[cfg(not(feature = "ico-png"))]
+    #[cfg(not(all(feature = "ico", feature = "png")))]
     {
         let _ = (data, option, header, entry, selected_index);
         Err(Box::new(ImgError::new_const(
@@ -328,7 +328,7 @@ fn decode_dib_payload(
     entry: &IcoEntry,
     selected_index: usize,
 ) -> Result<Option<ImgWarnings>, Error> {
-    #[cfg(feature = "ico-bmp")]
+    #[cfg(all(feature = "ico", feature = "bmp"))]
     {
         let layout = parse_dib_layout(&data, entry)?;
         let bmp = make_fake_bmp(&data, &layout)?;
@@ -348,7 +348,7 @@ fn decode_dib_payload(
         emit_image(&image, option, header, entry, selected_index, "BMP")?;
         Ok(warnings)
     }
-    #[cfg(not(feature = "ico-bmp"))]
+    #[cfg(not(all(feature = "ico", feature = "bmp")))]
     {
         let _ = (data, option, header, entry, selected_index);
         Err(Box::new(ImgError::new_const(
@@ -397,7 +397,7 @@ pub fn decode<B: BinaryReader>(
     Ok(result)
 }
 
-#[cfg(all(test, feature = "ico-bmp", feature = "ico-png"))]
+#[cfg(all(test, feature = "ico", feature = "bmp", feature = "png"))]
 mod tests {
     use super::PNG_SIGNATURE;
     use crate::draw::{ImageBuffer, image_load, image_to};

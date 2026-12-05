@@ -1075,11 +1075,11 @@ fn format_from_output_path(output_file: &str) -> Result<ImageFormat, Error> {
         Some("png") | Some("apng") => Ok(ImageFormat::Png),
         Some("jpg") | Some("jpeg") => Ok(ImageFormat::Jpeg),
         Some("bmp") => Ok(ImageFormat::Bmp),
-        #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+        #[cfg(feature = "tga")]
         Some("tga") => Ok(ImageFormat::Tga),
-        #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+        #[cfg(feature = "pcx")]
         Some("pcx") => Ok(ImageFormat::Pcx),
-        #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+        #[cfg(feature = "dds")]
         Some("dds") => Ok(ImageFormat::Dds),
         Some("tif") | Some("tiff") => Ok(ImageFormat::Tiff),
         Some("webp") => Ok(ImageFormat::Webp),
@@ -1557,50 +1557,50 @@ fn image_decoder_inner<B: BinaryReader>(
         Tiff => {
             return crate::tiff::decoder::decode(reader, option);
         }
-        #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+        #[cfg(feature = "tga")]
         Tga => {
             return crate::tga::decode(reader, option);
         }
-        #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+        #[cfg(feature = "pcx")]
         Pcx => {
             return crate::pcx::decode(reader, option);
         }
-        #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+        #[cfg(feature = "dds")]
         Dds => {
             return crate::dds::decode(reader, option);
         }
-        #[cfg(all(feature = "pic2", not(feature = "noretoro")))]
+        #[cfg(feature = "pic2")]
         Pic2 => {
             return crate::pic2::decode(reader, option);
         }
-        #[cfg(all(feature = "q4", not(feature = "noretoro")))]
+        #[cfg(feature = "q4")]
         Q4 => {
             return crate::q4::decode(reader, option);
         }
-        #[cfg(all(feature = "mag", not(feature = "noretoro")))]
+        #[cfg(feature = "mag")]
         Mag => {
             return crate::mag::decoder::decode(reader, option);
         }
-        #[cfg(all(feature = "maki", not(feature = "noretoro")))]
+        #[cfg(feature = "maki")]
         Maki => {
             return crate::maki::decoder::decode(reader, option);
         }
-        #[cfg(all(feature = "pi", not(feature = "noretoro")))]
+        #[cfg(feature = "pi")]
         Pi => {
             return crate::pi::decoder::decode(reader, option);
         }
-        #[cfg(all(feature = "pic", not(feature = "noretoro")))]
+        #[cfg(feature = "pic")]
         Pic => {
             return crate::pic::decoder::decode(reader, option);
         }
-        #[cfg(all(feature = "vsp", not(feature = "noretoro")))]
+        #[cfg(feature = "vsp")]
         Vsp => {
             return crate::vsp::decoder::decode(reader, option);
         }
         _ => {}
     }
 
-    #[cfg(all(feature = "pcd", not(feature = "noretoro")))]
+    #[cfg(feature = "pcd")]
     {
         let current = reader.seek(std::io::SeekFrom::Current(0))?;
         let pcd = (|| -> Result<bool, Error> {
@@ -1647,15 +1647,15 @@ pub fn image_encoder(_option: &mut EncodeOptions, format: ImageFormat) -> Result
     use crate::util::ImageFormat::*;
 
     match format {
-        #[cfg(all(feature = "tga", not(feature = "noretoro")))]
+        #[cfg(feature = "tga")]
         Tga => {
             return crate::tga::encode(_option);
         }
-        #[cfg(all(feature = "pcx", not(feature = "noretoro")))]
+        #[cfg(feature = "pcx")]
         Pcx => {
             return crate::pcx::encode(_option);
         }
-        #[cfg(all(feature = "dds", not(feature = "noretoro")))]
+        #[cfg(feature = "dds")]
         Dds => {
             return crate::dds::encode(_option);
         }

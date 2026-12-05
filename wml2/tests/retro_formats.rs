@@ -1,5 +1,3 @@
-#![cfg(not(feature = "noretoro"))]
-
 mod common;
 
 use common::{sample_bytes, sample_config_hint, sample_path};

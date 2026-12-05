@@ -19,7 +19,7 @@ impl std::error::Error for CmykProcessingError {
 fn cmyk_processing_error(error: Error) -> Error {
     Box::new(CmykProcessingError(error))
 }
-#[cfg(feature = "tiff-jpeg")]
+#[cfg(all(feature = "tiff", feature = "jpeg"))]
 use self::jpeg::{decode_jpeg_compresson, decode_old_jpeg_compresson};
 use crate::color::RGBA;
 use crate::color_convert::cmyk::{Approximation, CmykConverter};
@@ -36,7 +36,7 @@ use bin_rs::reader::BinaryReader;
 mod ccitt;
 #[cfg(feature = "image-buffer-ex")]
 mod ex;
-#[cfg(feature = "tiff-jpeg")]
+#[cfg(all(feature = "tiff", feature = "jpeg"))]
 mod jpeg;
 mod packbits;
 mod ycbcr;
@@ -1588,9 +1588,9 @@ fn compression_decode<'decode, B: BinaryReader>(
             );
         }
         Compression::Jpeg => {
-            #[cfg(feature = "tiff-jpeg")]
+            #[cfg(all(feature = "tiff", feature = "jpeg"))]
             return decode_jpeg_compresson(reader, option, header, initialize, animation);
-            #[cfg(not(feature = "tiff-jpeg"))]
+            #[cfg(not(all(feature = "tiff", feature = "jpeg")))]
             {
                 let _ = (reader, option, header, initialize, animation);
                 return Err(Box::new(ImgError::new_const(
@@ -1600,9 +1600,9 @@ fn compression_decode<'decode, B: BinaryReader>(
             }
         }
         Compression::OldJpeg => {
-            #[cfg(feature = "tiff-jpeg")]
+            #[cfg(all(feature = "tiff", feature = "jpeg"))]
             return decode_old_jpeg_compresson(reader, option, header, initialize, animation);
-            #[cfg(not(feature = "tiff-jpeg"))]
+            #[cfg(not(all(feature = "tiff", feature = "jpeg")))]
             {
                 let _ = (reader, option, header, initialize, animation);
                 return Err(Box::new(ImgError::new_const(

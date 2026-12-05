@@ -6,7 +6,7 @@ use crate::draw::{
     encode_animation_frame_key,
 };
 use crate::error::{ImgError, ImgErrorKind};
-#[cfg(feature = "tiff-jpeg")]
+#[cfg(all(feature = "tiff", feature = "jpeg"))]
 use crate::jpeg::encoder::{encode_rgba as encode_jpeg_rgba, quality_from_draw_options};
 use crate::metadata::{DataMap, get_exif_option};
 use crate::tiff::encode_ifd::{
@@ -145,11 +145,11 @@ fn tiff_compression(
             "deflate" => Ok(TiffCompressionMode::Deflate { adobe: true }),
             "adobe_deflate" => Ok(TiffCompressionMode::Deflate { adobe: true }),
             "deflate_legacy" => Ok(TiffCompressionMode::Deflate { adobe: false }),
-            #[cfg(feature = "tiff-jpeg")]
+            #[cfg(all(feature = "tiff", feature = "jpeg"))]
             "jpeg" | "jpg" => Ok(TiffCompressionMode::Jpeg {
                 quality: _jpeg_quality,
             }),
-            #[cfg(not(feature = "tiff-jpeg"))]
+            #[cfg(not(all(feature = "tiff", feature = "jpeg")))]
             "jpeg" | "jpg" => Err(Box::new(ImgError::new_const(
                 ImgErrorKind::NoSupportFormat,
                 "TIFF JPEG compression support is disabled by feature flags".to_string(),
@@ -163,11 +163,11 @@ fn tiff_compression(
         DataMap::UInt(5) | DataMap::SInt(5) => Ok(TiffCompressionMode::Lzw { is_lsb: false }),
         DataMap::UInt(8) | DataMap::SInt(8) => Ok(TiffCompressionMode::Deflate { adobe: true }),
         DataMap::UInt(32946) | DataMap::SInt(32946) => Ok(TiffCompressionMode::Deflate { adobe: false }),
-        #[cfg(feature = "tiff-jpeg")]
+        #[cfg(all(feature = "tiff", feature = "jpeg"))]
         DataMap::UInt(7) | DataMap::SInt(7) => Ok(TiffCompressionMode::Jpeg {
             quality: _jpeg_quality,
         }),
-        #[cfg(not(feature = "tiff-jpeg"))]
+        #[cfg(not(all(feature = "tiff", feature = "jpeg")))]
         DataMap::UInt(7) | DataMap::SInt(7) => Err(Box::new(ImgError::new_const(
             ImgErrorKind::NoSupportFormat,
             "TIFF JPEG compression support is disabled by feature flags".to_string(),
@@ -966,9 +966,9 @@ fn build_page_plan(
         TiffCompressionMode::Deflate { .. } => {
             miniz_oxide::deflate::compress_to_vec_zlib(&raw_pixel_data, 8)
         }
-        #[cfg(feature = "tiff-jpeg")]
+        #[cfg(all(feature = "tiff", feature = "jpeg"))]
         TiffCompressionMode::Jpeg { quality } => encode_jpeg_rgba(width, height, rgba, quality)?,
-        #[cfg(not(feature = "tiff-jpeg"))]
+        #[cfg(not(all(feature = "tiff", feature = "jpeg")))]
         TiffCompressionMode::Jpeg { .. } => {
             return Err(Box::new(ImgError::new_const(
                 ImgErrorKind::NoSupportFormat,
@@ -1061,9 +1061,9 @@ pub fn encode(image: &mut DrawEncodeOptions<'_>) -> Result<Vec<u8>, Error> {
             "Image profiles nothing".to_string(),
         )) as Error
     })?;
-    #[cfg(feature = "tiff-jpeg")]
+    #[cfg(all(feature = "tiff", feature = "jpeg"))]
     let jpeg_quality = quality_from_draw_options(image);
-    #[cfg(not(feature = "tiff-jpeg"))]
+    #[cfg(not(all(feature = "tiff", feature = "jpeg")))]
     let jpeg_quality = 80;
     let compression = tiff_compression(image.options.as_ref(), jpeg_quality)?;
     let predictor = tiff_predictor(image.options.as_ref())?;

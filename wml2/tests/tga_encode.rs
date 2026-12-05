@@ -1,4 +1,4 @@
-#![cfg(all(feature = "tga", not(feature = "noretoro")))]
+#![cfg(feature = "tga")]
 use std::collections::HashMap;
 use wml2::draw::{EncodeOptions, ImageBuffer, image_encoder, image_load};
 use wml2::metadata::DataMap;

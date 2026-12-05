@@ -628,9 +628,9 @@ fn decode_jpeg<B: BinaryReader>(
     _: &BitmapHeader,
     option: &mut DecodeOptions,
 ) -> Result<Option<ImgWarnings>, Error> {
-    #[cfg(feature = "bmp-jpeg")]
+    #[cfg(all(feature = "bmp", feature = "jpeg"))]
     return crate::jpeg::decoder::decode(reader, option);
-    #[cfg(not(feature = "bmp-jpeg"))]
+    #[cfg(not(all(feature = "bmp", feature = "jpeg")))]
     {
         let _ = (reader, option);
         Err(Box::new(ImgError::new_const(
@@ -645,9 +645,9 @@ fn decode_png<B: BinaryReader>(
     _header: &BitmapHeader,
     option: &mut DecodeOptions,
 ) -> Result<Option<ImgWarnings>, Error> {
-    #[cfg(feature = "bmp-png")]
+    #[cfg(all(feature = "bmp", feature = "png"))]
     return crate::png::decoder::decode(reader, option);
-    #[cfg(not(feature = "bmp-png"))]
+    #[cfg(not(all(feature = "bmp", feature = "png")))]
     {
         let _ = (reader, option);
         Err(Box::new(ImgError::new_const(

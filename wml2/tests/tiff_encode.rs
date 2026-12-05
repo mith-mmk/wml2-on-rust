@@ -635,7 +635,7 @@ fn encode_rebuilds_pixel_dependent_sample_format_for_classic_and_bigtiff() {
         }
     }
 
-    #[cfg(feature = "tiff-jpeg")]
+    #[cfg(all(feature = "tiff", feature = "jpeg"))]
     for bigtiff in [false, true] {
         let mut image = ImageBuffer::from_buffer(5, 3, rgba.clone());
         let mut metadata = HashMap::new();
@@ -868,7 +868,7 @@ fn reject_ambiguous_bigtiff_and_predictor_options() {
 }
 
 #[test]
-#[cfg(feature = "tiff-jpeg")]
+#[cfg(all(feature = "tiff", feature = "jpeg"))]
 fn encode_jpeg_tiff_via_public_api_matches_standalone_jpeg() {
     let mut rgba = Vec::with_capacity(11 * 7 * 4);
     for y in 0..7 {
@@ -931,7 +931,7 @@ fn encode_jpeg_tiff_via_public_api_matches_standalone_jpeg() {
 }
 
 #[test]
-#[cfg(feature = "tiff-jpeg")]
+#[cfg(all(feature = "tiff", feature = "jpeg"))]
 fn encode_animated_jpeg_tiff_via_public_api_matches_standalone_jpeg_pages() {
     let expected_pages = expected_animation_pages()
         .into_iter()

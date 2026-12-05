@@ -47,11 +47,11 @@ pub fn print_tags(header: &TiffHeaders) -> String {
                     let comment = if head == b"ASCII\0\0\0" {
                         String::from_utf8_lossy(&body).to_string()
                     } else if head == b"JIS\0\0\0\0" {
-                        #[cfg(not(feature = "SJIS"))]
+                        #[cfg(not(feature = "sjis"))]
                         {
                             "[JIS encoding not supported]".to_string()
                         }
-                        #[cfg(feature = "SJIS")]
+                        #[cfg(feature = "sjis")]
                         {
                             let (cow, _, had_errors) = encoding_rs::SHIFT_JIS.decode(&body);
                             if had_errors {

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use bin_rs::Endian;
 use wml2::draw::{EncodeOptions, ImageBuffer, image_encoder, image_load};
 use wml2::metadata::DataMap;
-use wml2::tiff::header::{DataPack, TiffHeader, TiffHeaders, exif_to_bytes};
+use wml2::metadata::exif::{DataPack, TiffHeader, TiffHeaders, exif_to_bytes};
 use wml2::util::ImageFormat;
 
 fn exif_bytes() -> Vec<u8> {

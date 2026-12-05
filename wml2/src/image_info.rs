@@ -792,7 +792,7 @@ fn psd<B: BinaryReader>(r: &mut B) -> Result<ImageInfo> {
 
 #[cfg(feature = "tiff")]
 fn tiff<B: BinaryReader>(r: &mut B) -> Result<ImageInfo> {
-    let document = crate::tiff::ifd::TiffDocument::read_basic(r)?;
+    let document = crate::exif::ifd::TiffDocument::read_basic(r)?;
     let first = document
         .ifds
         .first()
@@ -800,7 +800,7 @@ fn tiff<B: BinaryReader>(r: &mut B) -> Result<ImageInfo> {
     for entry in &first.entries {
         let valid = if matches!(entry.tag, 256 | 257) {
             matches!(entry.type_id, 3 | 4)
-                || (document.variant == crate::tiff::ifd::TiffVariant::BigTiff
+                || (document.variant == crate::exif::ifd::TiffVariant::BigTiff
                     && entry.type_id == 16)
         } else {
             entry.type_id == 3

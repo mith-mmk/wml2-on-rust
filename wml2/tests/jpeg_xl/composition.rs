@@ -76,7 +76,7 @@ fn preview_intrinsic_orientation_and_compressed_structured_metadata_compose() {
             {
                 use wml2::{
                     metadata::exif::{ExifIfd, get_tag},
-                    tiff::header::DataPack,
+                    metadata::exif::DataPack,
                 };
                 let DataMap::Exif(h) = &meta["EXIF"] else {
                     panic!("missing typed EXIF")

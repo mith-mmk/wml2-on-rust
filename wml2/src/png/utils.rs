@@ -1,7 +1,7 @@
 //! PNG utility helpers.
 
+use crate::exif::header::read_tags;
 use crate::metadata::DataMap;
-use crate::tiff::header::read_tags;
 use bin_rs::reader::BytesReader;
 use std::collections::HashMap;
 

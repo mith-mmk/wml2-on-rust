@@ -7,11 +7,11 @@
 
 const MAX_LENGTH: usize = 100;
 
+use crate::exif::header::DataPack;
+use crate::exif::header::TiffHeaders;
+use crate::exif::tags::gps_mapper;
+use crate::exif::tags::tag_mapper;
 use crate::metadata::DataMap;
-use crate::tiff::header::DataPack;
-use crate::tiff::header::TiffHeaders;
-use crate::tiff::tags::gps_mapper;
-use crate::tiff::tags::tag_mapper;
 use bin_rs::Endian;
 
 pub fn print_tags(header: &TiffHeaders) -> String {

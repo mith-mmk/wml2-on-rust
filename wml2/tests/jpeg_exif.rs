@@ -6,11 +6,11 @@ use wml2::draw::{
     image_loader,
 };
 use wml2::limits::DecodeLimits;
+use wml2::metadata::exif::DataPack;
 use wml2::metadata::{
     DataMap,
     exif::{ExifIfd, get_tag, parse_exif},
 };
-use wml2::tiff::header::DataPack;
 use wml2::util::ImageFormat;
 
 fn put16(b: &mut [u8], o: usize, n: u16, le: bool) {
@@ -104,7 +104,7 @@ fn exif_value_overlapping_subifd_footer_preserves_metadata_and_pixels() {
         let parsed = parse_exif(&tiff).unwrap();
         assert_eq!(parsed.exif.as_ref().unwrap().len(), 1);
         // The general TIFF image parser remains strict.
-        assert!(wml2::tiff::header::read_tags(&mut BytesReader::new(&tiff)).is_err());
+        assert!(wml2::metadata::exif::read_tags(&mut BytesReader::new(&tiff)).is_err());
         let (image, warnings) = decode(&with_exif(&plain, &tiff));
         assert_eq!(image.buffer, reference.buffer);
         assert!(warnings.is_none());

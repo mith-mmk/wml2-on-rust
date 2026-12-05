@@ -2,9 +2,9 @@
 
 use crate::error::{ImgError, ImgErrorKind};
 #[cfg(feature = "exif")]
-use crate::tiff::header::TiffHeaders;
+use crate::exif::header::TiffHeaders;
 #[cfg(feature = "exif")]
-use crate::tiff::header::exif_to_bytes;
+use crate::exif::header::exif_to_bytes;
 use std::collections::HashMap;
 
 #[cfg(feature = "c2pa")]
@@ -292,7 +292,7 @@ impl<'a> ExifOutputEx<'a> {
             Self::Bytes(bytes) => Ok(bytes.len()),
             #[cfg(feature = "exif")]
             Self::Tags(tags) => {
-                use crate::tiff::header::{DataPack, TiffHeader};
+                use crate::exif::header::{DataPack, TiffHeader};
                 type Error = Box<dyn std::error::Error>;
                 fn ifd_bound(tags: &[TiffHeader], pointers: usize) -> Result<usize, Error> {
                     let count = tags
@@ -438,8 +438,8 @@ pub(crate) fn exif_output_ex<'a>(
 mod ex_encode_tests {
     use super::*;
     use crate::draw::*;
+    use crate::exif::header::{DataPack, TiffHeader};
     use crate::limits::DecodeLimits;
-    use crate::tiff::header::{DataPack, TiffHeader};
     use crate::util::ImageFormat;
     use bin_rs::Endian;
 
@@ -465,8 +465,8 @@ mod ex_encode_tests {
             DataPack::SLong(vec![-3; 3]),
             DataPack::Float(vec![1.5; 3]),
             DataPack::Double(vec![2.5; 3]),
-            DataPack::Rational(vec![crate::tiff::header::Rational { n: 1, d: 2 }; 3]),
-            DataPack::SRational(vec![crate::tiff::header::SRational { n: -1, d: 2 }; 3]),
+            DataPack::Rational(vec![crate::exif::header::Rational { n: 1, d: 2 }; 3]),
+            DataPack::SRational(vec![crate::exif::header::SRational { n: -1, d: 2 }; 3]),
         ];
         let mut headers = TiffHeaders::empty(Endian::BigEndian);
         headers.headers = data

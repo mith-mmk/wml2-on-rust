@@ -6,7 +6,7 @@ use wml2::draw::{
     image_load, image_to,
 };
 use wml2::metadata::DataMap;
-use wml2::tiff::header::{DataPack, TiffHeader, TiffHeaders, exif_to_bytes};
+use wml2::metadata::exif::{DataPack, TiffHeader, TiffHeaders, exif_to_bytes};
 use wml2::util::ImageFormat;
 
 fn solid_rgba(width: usize, height: usize, rgba: [u8; 4]) -> Vec<u8> {

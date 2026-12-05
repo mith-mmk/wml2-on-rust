@@ -12,7 +12,7 @@ use wml2::draw::{
     NextOptions, convert, image_encoder, image_load,
 };
 use wml2::metadata::DataMap;
-use wml2::tiff::header::{DataPack, TiffHeader, TiffHeaders, exif_to_bytes};
+use wml2::metadata::exif::{DataPack, TiffHeader, TiffHeaders, exif_to_bytes};
 use wml2::util::ImageFormat;
 use wml2::webp::decoder::{WebpFormat, get_features};
 use wml2::webp::encoder::{

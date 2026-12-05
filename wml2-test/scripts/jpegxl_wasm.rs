@@ -320,7 +320,7 @@ pub extern "C" fn verify_jpegxl() -> u32 {
         assert!(metadata.iter().any(|(k,v)| k.starts_with("JPEG XL Source Box ") && matches!(v,DataMap::Raw(_))));
         #[cfg(feature = "exif")]
         {
-            use wml2::{metadata::exif::{ExifIfd,get_tag}, tiff::header::DataPack};
+            use wml2::metadata::exif::{DataPack, ExifIfd, get_tag};
             let Some(DataMap::Exif(headers)) = metadata.get("EXIF") else { panic!("no EXIF") };
             assert!(matches!(&get_tag(headers,ExifIfd::Primary,0x10f).unwrap().data, DataPack::Ascii(value) if value == make));
             assert!(matches!(&get_tag(headers,ExifIfd::Primary,0x112).unwrap().data, DataPack::Short(value) if value == &[1]));

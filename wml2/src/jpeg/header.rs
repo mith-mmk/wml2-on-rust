@@ -240,7 +240,7 @@ pub struct AdobeApp14 {
     pub color_transform: usize,
 }
 
-pub type Exif = crate::tiff::header::TiffHeaders;
+pub type Exif = crate::exif::header::TiffHeaders;
 
 #[allow(unused)]
 pub struct Ducky {

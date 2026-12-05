@@ -42,8 +42,8 @@ fn raw_count(image: &ImageBuffer) -> usize {
 #[cfg(feature = "exif")]
 fn common(image: &ImageBuffer, make: &str) {
     use wml2::{
+        metadata::exif::DataPack,
         metadata::exif::{ExifIfd, get_tag},
-        tiff::header::DataPack,
     };
     let Some(DataMap::Exif(headers)) = image.metadata.as_ref().unwrap().get("EXIF") else {
         panic!("no typed EXIF")

@@ -216,7 +216,7 @@ impl<'a> Arithmetic<'a> {
         let mut value = (1i32 << width.min(7)) - 1;
         for bit in 0..width {
             if self.decode_bit(context + 8 + bit)? {
-                value |= 1 << bit;
+                value += 1 << bit;
             }
         }
         Ok(value)
@@ -692,4 +692,111 @@ pub fn decode<B: BinaryReader>(
         .set_metadata("header flags", DataMap::UInt(u64::from(header.flag)))?;
     draw_rgba(option, canvas_width, canvas_height, &output)?;
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn encode_arith_bits(bits: &[bool]) -> Vec<u8> {
+        let mut payload = vec![0u8; CONTEXT_SIZE * 2];
+        for i in 0..CONTEXT_SIZE {
+            payload[i * 2] = 0x00;
+            payload[i * 2 + 1] = 0x80;
+        }
+        let mut aa: u64 = 0xffff;
+        let mut low: u64 = 0;
+        let mut mulu = vec![0u16; 16_384];
+        for (index, value) in mulu.iter_mut().enumerate() {
+            let product = ((index / 128 + 128) * 0x80) / 256;
+            *value = u16::try_from(product.max(1)).unwrap_or(u16::MAX);
+        }
+
+        let mut out_bits: Vec<u8> = Vec::new();
+        for &bit in bits {
+            let index = (aa & 0x7f00) as usize / 2;
+            let prob = u64::from(mulu[index]);
+            if bit {
+                low += prob;
+                aa -= prob;
+            } else {
+                aa = prob;
+            }
+            while aa & 0x8000 == 0 {
+                if low >= 0x1_0000 {
+                    for prev in out_bits.iter_mut().rev() {
+                        if *prev == 0 {
+                            *prev = 1;
+                            break;
+                        }
+                        *prev = 0;
+                    }
+                    low -= 0x1_0000;
+                }
+                out_bits.push(((low >> 15) & 1) as u8);
+                low = (low & 0x7fff) << 1;
+                aa <<= 1;
+            }
+        }
+        if low >= 0x1_0000 {
+            for prev in out_bits.iter_mut().rev() {
+                if *prev == 0 {
+                    *prev = 1;
+                    break;
+                }
+                *prev = 0;
+            }
+            low -= 0x1_0000;
+        }
+        // Flush 16 bits from final `low`
+        for shift in (0..16).rev() {
+            out_bits.push(((low >> shift) & 1) as u8);
+        }
+        while !out_bits.len().is_multiple_of(8) {
+            out_bits.push(0);
+        }
+        for chunk in out_bits.chunks_exact(8) {
+            let mut byte = 0u8;
+            for &b in chunk {
+                byte = (byte << 1) | b;
+            }
+            payload.push(byte);
+        }
+        payload
+    }
+
+    fn encode_nn_bits(value: i32) -> Vec<bool> {
+        let mut bits = Vec::new();
+        if value == 255 {
+            bits.extend([false; 8]);
+            return bits;
+        }
+        let mut width = 0usize;
+        while width < 7 && value >= (1i32 << (width + 1)) - 1 {
+            bits.push(false);
+            width += 1;
+        }
+        bits.push(true);
+        let rem = value - ((1i32 << width) - 1);
+        for bit in 0..width {
+            bits.push(((rem >> bit) & 1) != 0);
+        }
+        bits
+    }
+
+    #[test]
+    fn decode_nn_decodes_non_mersenne_values() {
+        let expected = [0, 1, 2, 3, 4, 5, 6, 10, 42, 127, 254, 255];
+        let mut stream = Vec::new();
+        for &v in &expected {
+            stream.extend(encode_nn_bits(v));
+        }
+        let payload = encode_arith_bits(&stream);
+        let mut arith = Arithmetic::new(&payload, 1, 24).expect("init arithmetic");
+        let actual: Vec<i32> = expected
+            .iter()
+            .map(|_| arith.decode_nn(0).expect("decode nn"))
+            .collect();
+        assert_eq!(actual, expected);
+    }
 }
